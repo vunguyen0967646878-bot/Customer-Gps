@@ -105,7 +105,8 @@ const mapEl=$("customerMap");
 if(!mapEl||!window.L)return;
 if(!customerMap){
 customerMap=L.map(mapEl).setView([10.8,106.9],9);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(customerMap);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:'Tiles &copy; Esri — Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community'}).addTo(customerMap);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:0.9,attribution:'Labels &copy; Esri'}).addTo(customerMap);
 mapLayer=L.layerGroup().addTo(customerMap);
 }
 mapLayer.clearLayers();
