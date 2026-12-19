@@ -114,7 +114,7 @@ const lat=Number(c.latitude),lng=Number(c.longitude);
 bounds.push([lat,lng]);
 const maps="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(lat+","+lng);
 const popup="<b>"+safe(c.name)+"</b><br>"+safe(c.phone||"")+"<br>"+safe(c.address||"")+'<br><a target="_blank" rel="noopener" href="'+maps+'">Chỉ đường đến đây</a>';
-L.marker([lat,lng]).bindPopup(popup).addTo(mapLayer);
+L.marker([lat,lng]).bindPopup(popup).bindTooltip("<b>"+safe(c.name)+"</b><br>"+safe(c.phone||"Chưa có số điện thoại"),{permanent:true,direction:"top",offset:[0,-10],opacity:0.95}).addTo(mapLayer);
 });
 if(bounds.length===1)customerMap.setView(bounds[0],15);else customerMap.fitBounds(bounds,{padding:[25,25],maxZoom:15});
 setTimeout(()=>customerMap.invalidateSize(),100);
