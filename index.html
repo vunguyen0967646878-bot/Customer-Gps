@@ -100,7 +100,7 @@ try{
 const data=JSON.parse(await file.text());
 if(!Array.isArray(data)||!data.every(c=>c&&typeof c==="object"&&typeof c.name==="string"))throw new Error("invalid");
 if(!confirm("Tệp có "+data.length+" khách hàng. Nhập và thay thế toàn bộ danh sách hiện tại?"))return;
-customers=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||"")}));
+customers=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i)),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||"")}));
 resetForm();save();alert("Đã nhập dữ liệu thành công.");
 }catch(err){alert("Không đọc được tệp sao lưu. Hãy chọn tệp JSON được xuất từ CUSTOMER GPS.");}
 e.target.value="";
