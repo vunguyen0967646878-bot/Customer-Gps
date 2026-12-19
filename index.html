@@ -61,6 +61,8 @@ a{color:#1769aa}
 <p class="small">Xuất dữ liệu để lưu dự phòng. Khi đổi iPhone hoặc xóa dữ liệu trình duyệt, dùng tệp sao lưu để nhập lại.</p>
 <button type="button" id="exportButton">Xuất dữ liệu</button>
 <button type="button" class="secondary" id="importButton">Nhập dữ liệu</button>
+<p class="small" id="backupReminder" role="status"></p>
+<button type="button" class="secondary" id="backupConfirmed">Tôi đã lưu tệp lên iCloud Drive</button>
 <input type="file" id="fileInput" accept=".json,application/json">
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -142,11 +144,26 @@ if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)retur
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
 });
 $("search").addEventListener("input",show);
+const BACKUP_INTERVAL_DAYS=7;
+function updateBackupReminder(){
+const raw=localStorage.getItem("customerGpsLastIcloudBackup");
+const last=raw?new Date(raw):null;
+const due=!last||!Number.isFinite(last.getTime())||(Date.now()-last.getTime())>=BACKUP_INTERVAL_DAYS*86400000;
+$("backupReminder").textContent=!last?"Chưa ghi nhận lần sao lưu iCloud nào. Hãy xuất dữ liệu, lưu vào iCloud Drive rồi xác nhận bên dưới.":due?"Đã đến lúc sao lưu lại dữ liệu khách hàng lên iCloud Drive.":"Lần sao lưu iCloud được ghi nhận: "+last.toLocaleString("vi-VN")+". Nhắc lại sau mỗi 7 ngày.";
+$("backupConfirmed").hidden=!due;
+}
 function backup(){
 const blob=new Blob([JSON.stringify(customers,null,2)],{type:"application/json"});
 const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="customer-gps-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+$("backupReminder").textContent="Tệp đã được tạo. Hãy lưu tệp vào iCloud Drive; sau đó nhấn “Tôi đã lưu tệp lên iCloud Drive”.";
 }
+$("backupConfirmed").addEventListener("click",()=>{
+localStorage.setItem("customerGpsLastIcloudBackup",new Date().toISOString());
+updateBackupReminder();
+alert("Đã ghi nhận ngày sao lưu iCloud. Ứng dụng sẽ nhắc lại sau 7 ngày khi bạn mở ứng dụng.");
+});
 $("exportButton").addEventListener("click",backup);
+updateBackupReminder();
 $("importButton").addEventListener("click",()=>$("fileInput").click());
 $("fileInput").addEventListener("change",async e=>{
 const file=e.target.files[0];if(!file)return;
