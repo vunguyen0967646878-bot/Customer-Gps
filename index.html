@@ -25,6 +25,10 @@ a{color:#1769aa}
 .actions{margin-top:8px}
 #fileInput{display:none}
 #customerMap{height:380px;width:100%;border-radius:12px;z-index:1}
+.customer-map-label-icon{background:transparent;border:0}
+.customer-map-label{display:flex;align-items:center;gap:5px;white-space:nowrap;pointer-events:none;transform:translateY(-50%)}
+.customer-map-label .pin-dot{flex:0 0 14px;width:14px;height:14px;border:3px solid white;border-radius:50%;background:#1769aa;box-shadow:0 1px 5px #333}
+.customer-map-label .pin-text{background:white;color:#172033;border:1px solid #1769aa;border-radius:6px;padding:4px 7px;font-size:12px;line-height:1.25;font-weight:bold;box-shadow:0 1px 5px #777;max-width:190px;white-space:normal}
 .map-note{font-size:13px;color:#555}
 .section-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
 .section-tabs button{margin:0;min-height:48px;font-weight:bold;background:#dbeafe;color:#174b78}
@@ -114,7 +118,9 @@ const lat=Number(c.latitude),lng=Number(c.longitude);
 bounds.push([lat,lng]);
 const maps="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(lat+","+lng);
 const popup="<b>"+safe(c.name)+"</b><br>"+safe(c.phone||"")+"<br>"+safe(c.address||"")+'<br><a target="_blank" rel="noopener" href="'+maps+'">Chỉ đường đến đây</a>';
-L.marker([lat,lng]).bindPopup(popup).bindTooltip("<b>"+safe(c.name)+"</b><br>"+safe(c.phone||"Chưa có số điện thoại"),{permanent:true,direction:"top",offset:[0,-10],opacity:0.95}).addTo(mapLayer);
+const label="<div class=\"customer-map-label\"><span class=\"pin-dot\"></span><span class=\"pin-text\">"+safe(c.name)+"<br>"+safe(c.phone||"Chưa có số điện thoại")+"</span></div>";
+const customerIcon=L.divIcon({className:"customer-map-label-icon",html:label,iconSize:[220,42],iconAnchor:[7,21]});
+L.marker([lat,lng],{icon:customerIcon}).bindPopup(popup).addTo(mapLayer);
 });
 if(bounds.length===1)customerMap.setView(bounds[0],15);else customerMap.fitBounds(bounds,{padding:[25,25],maxZoom:15});
 setTimeout(()=>customerMap.invalidateSize(),100);
