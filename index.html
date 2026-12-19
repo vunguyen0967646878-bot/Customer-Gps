@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1769aa">
+<title>CUSTOMER GPS</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:15px;color:#222}
+header{background:#1769aa;color:white;padding:20px;border-radius:12px}
+h1{margin:0}
+.box{background:white;padding:15px;border-radius:12px;margin-top:15px}
+input,textarea{width:100%;box-sizing:border-box;padding:12px;margin:6px 0 12px;border:1px solid #bbb;border-radius:8px;font-size:16px}
+button{background:#1769aa;color:white;border:0;padding:11px 15px;border-radius:8px;margin:4px;font-size:14px}
+.item{border-bottom:1px solid #ddd;padding:12px 0}
+a{color:#1769aa}
+</style>
+</head>
+<body>
+<header>
+<h1>CUSTOMER GPS</h1>
+<p>Quản lý khách hàng và định vị</p>
+</header>
+
+<div class="box">
+<h3>Thêm khách hàng</h3>
+<form id="form">
+<input id="name" placeholder="Tên khách hàng" required>
+<input id="phone" placeholder="Số điện thoại">
+<input id="address" placeholder="Địa chỉ">
+<textarea id="note" placeholder="Ghi chú"></textarea>
+<button type="submit">Lưu khách hàng</button>
+</form>
+</div>
+
+<div class="box">
+<h3>Danh sách khách hàng</h3>
+<input id="search" placeholder="Tìm khách hàng">
+<div id="list"></div>
+</div>
+
+<div class="box">
+<h3>Sao lưu dữ liệu</h3>
+<button onclick="backup()">Xuất dữ liệu</button>
+</div>
+
+<script>
+let customers=JSON.parse(localStorage.getItem("customers")||"[]");
+const $=id=>document.getElementById(id);
+
+function save(){
+localStorage.setItem("customers",JSON.stringify(customers));
+show();
+}
+
+function show(){
+let q=$("search").value.toLowerCase();
+$("list").innerHTML=customers.filter(c=>
+(c.name+c.phone+c.address).toLowerCase().includes(q)
+).map(c=>`
+<div class="item">
+<b>${safe(c.name)}</b>
+<p>${safe(c.phone)}</p>
+<p>${safe(c.address)}</p>
+<p>${safe(c.note)}</p>
+<a target="_blank" href="https://maps.apple.com/?q=${encodeURIComponent(c.address)}">Apple Maps</a> |
+<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}">Google Maps</a>
+<br>
+<button onclick="removeCustomer('${c.id}')">Xóa</button>
+</div>`).join("");
+}
+
+function safe(s){
+return String(s||"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+$("form").onsubmit=e=>{
+e.preventDefault();
+customers.push({
+id:Date.now().toString(),
+name:$("name").value,
+phone:$("phone").value,
+address:$("address").value,
+note:$("note").value
+});
+$("form").reset();
+save();
+};
+
+function removeCustomer(id){
+if(confirm("Xóa khách hàng này?")){
+customers=customers.filter(c=>c.id!==id);
+save();
+}
+}
+
+$("search").oninput=show;
+
+function backup(){
+let blob=new Blob([JSON.stringify(customers,null,2)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="customer-gps-backup.json";
+a.click();
+}
+
+show();
+</script>
+</body>
+</html>
