@@ -7,6 +7,7 @@
 <title>CUSTOMER GPS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:15px;color:#222}
@@ -23,6 +24,8 @@ a{color:#1769aa}
 .small{font-size:13px;color:#555}
 .actions{margin-top:8px}
 #fileInput{display:none}
+#customerMap{height:380px;width:100%;border-radius:12px;z-index:1}
+.map-note{font-size:13px;color:#555}
 </style>
 </head>
 <body>
@@ -49,12 +52,18 @@ a{color:#1769aa}
 <div id="list"></div>
 </div>
 <div class="box">
+<h3>Bản đồ khách hàng</h3>
+<p class="map-note" id="mapStatus">Các khách hàng có tọa độ GPS sẽ hiển thị trên bản đồ.</p>
+<div id="customerMap" aria-label="Bản đồ vị trí khách hàng"></div>
+</div>
+<div class="box">
 <h3>Sao lưu và khôi phục</h3>
 <p class="small">Xuất dữ liệu để lưu dự phòng. Khi đổi iPhone hoặc xóa dữ liệu trình duyệt, dùng tệp sao lưu để nhập lại.</p>
 <button type="button" id="exportButton">Xuất dữ liệu</button>
 <button type="button" class="secondary" id="importButton">Nhập dữ liệu</button>
 <input type="file" id="fileInput" accept=".json,application/json">
 </div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let customers=[];
 try{customers=JSON.parse(localStorage.getItem("customers")||"[]");if(!Array.isArray(customers))customers=[];}catch(e){customers=[];}
@@ -63,6 +72,31 @@ let savedLatitude=null;
 let savedLongitude=null;
 const $=id=>document.getElementById(id);
 function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+let customerMap=null;
+let mapLayer=null;
+function renderMap(){
+const mapEl=$("customerMap");
+if(!mapEl||!window.L)return;
+if(!customerMap){
+customerMap=L.map(mapEl).setView([10.8,106.9],9);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(customerMap);
+mapLayer=L.layerGroup().addTo(customerMap);
+}
+mapLayer.clearLayers();
+const located=customers.filter(c=>Number.isFinite(Number(c.latitude))&&Number.isFinite(Number(c.longitude))&&c.latitude!==null&&c.longitude!==null&&c.latitude!==""&&c.longitude!=="");
+$("mapStatus").textContent=located.length+" / "+customers.length+" khách hàng có vị trí GPS trên bản đồ.";
+if(!located.length){customerMap.setView([10.8,106.9],9);setTimeout(()=>customerMap.invalidateSize(),100);return;}
+const bounds=[];
+located.forEach(c=>{
+const lat=Number(c.latitude),lng=Number(c.longitude);
+bounds.push([lat,lng]);
+const maps="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(lat+","+lng);
+const popup="<b>"+safe(c.name)+"</b><br>"+safe(c.phone||"")+"<br>"+safe(c.address||"")+'<br><a target="_blank" rel="noopener" href="'+maps+'">Chỉ đường đến đây</a>';
+L.marker([lat,lng]).bindPopup(popup).addTo(mapLayer);
+});
+if(bounds.length===1)customerMap.setView(bounds[0],15);else customerMap.fitBounds(bounds,{padding:[25,25],maxZoom:15});
+setTimeout(()=>customerMap.invalidateSize(),100);
+}
 function save(){localStorage.setItem("customers",JSON.stringify(customers));show();}
 function resetForm(){editingId=null;savedLatitude=null;savedLongitude=null;$("form").reset();$("locationStatus").textContent="Chưa ghi nhận vị trí GPS.";$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
 function show(){
@@ -79,6 +113,7 @@ return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+sa
 ((hasGPS||address)?'<a target="_blank" rel="noopener" href="https://maps.apple.com/?q='+mapQuery+'">Apple Maps</a> | <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+mapQuery+'">Google Maps</a>':'')+
 '<div class="actions"><button type="button" data-edit="'+id+'">Sửa</button><button type="button" class="danger" data-delete="'+id+'">Xóa</button></div></div>';
 }).join(""):'<p>Chưa có khách hàng phù hợp.</p>';
+renderMap();
 }
 $("form").addEventListener("submit",e=>{
 e.preventDefault();
