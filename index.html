@@ -16,6 +16,8 @@ button{background:#1769aa;color:white;border:0;padding:11px 15px;border-radius:8
 .item{border-bottom:1px solid #ddd;padding:12px 0}
 a{color:#1769aa}
 </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header>
@@ -108,6 +110,13 @@ a.click();
 }
 
 show();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.log("Offline setup:", err));
+  });
+}
 </script>
 </body>
 </html>
