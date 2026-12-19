@@ -26,6 +26,10 @@ a{color:#1769aa}
 #fileInput{display:none}
 #customerMap{height:380px;width:100%;border-radius:12px;z-index:1}
 .map-note{font-size:13px;color:#555}
+.section-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.section-tabs button{margin:0;min-height:48px;font-weight:bold;background:#dbeafe;color:#174b78}
+.section-tabs button.active{background:#1769aa;color:white}
+.panel[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -33,7 +37,16 @@ a{color:#1769aa}
 <h1>CUSTOMER GPS</h1>
 <p>Quản lý khách hàng và định vị</p>
 </header>
-<div class="box">
+<div class="section-tabs" role="tablist" aria-label="Chọn chức năng">
+<button type="button" id="showListTab" class="active" role="tab" aria-selected="true">Danh sách khách hàng</button>
+<button type="button" id="showFormTab" role="tab" aria-selected="false">Thêm khách hàng</button>
+</div>
+<div class="box panel" id="listPanel" role="tabpanel">
+<h3>Danh sách khách hàng (<span id="count">0</span>)</h3>
+<input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ...">
+<div id="list"></div>
+</div>
+<div class="box panel" id="formPanel" role="tabpanel" hidden>
 <h3 id="formTitle">Thêm khách hàng</h3>
 <form id="form">
 <input id="name" placeholder="Tên khách hàng" required>
@@ -45,11 +58,6 @@ a{color:#1769aa}
 <button type="submit" id="saveButton">Lưu khách hàng</button>
 <button type="button" class="secondary" id="cancelEdit" hidden>Hủy sửa</button>
 </form>
-</div>
-<div class="box">
-<h3>Danh sách khách hàng (<span id="count">0</span>)</h3>
-<input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ...">
-<div id="list"></div>
 </div>
 <div class="box">
 <h3>Bản đồ khách hàng</h3>
@@ -73,6 +81,18 @@ let editingId=null;
 let savedLatitude=null;
 let savedLongitude=null;
 const $=id=>document.getElementById(id);
+function selectPanel(panel){
+const isList=panel==="list";
+$("listPanel").hidden=!isList;
+$("formPanel").hidden=isList;
+$("showListTab").classList.toggle("active",isList);
+$("showFormTab").classList.toggle("active",!isList);
+$("showListTab").setAttribute("aria-selected",String(isList));
+$("showFormTab").setAttribute("aria-selected",String(!isList));
+if(isList){show();}else{setTimeout(()=>{if(customerMap)customerMap.invalidateSize();},100);}
+}
+$("showListTab").addEventListener("click",()=>selectPanel("list"));
+$("showFormTab").addEventListener("click",()=>selectPanel("form"));
 function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 let customerMap=null;
 let mapLayer=null;
@@ -140,7 +160,7 @@ alert("Không lấy được vị trí. Hãy cho phép Safari truy cập vị tr
 });
 $("list").addEventListener("click",e=>{
 const edit=e.target.closest("[data-edit]");const del=e.target.closest("[data-delete]");
-if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";savedLatitude=c.latitude??null;savedLongitude=c.longitude??null;$("locationStatus").textContent=savedLatitude!==null&&savedLongitude!==null?"Đã có vị trí GPS đã lưu.":"Khách hàng chưa có vị trí GPS.";$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
+if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";savedLatitude=c.latitude??null;savedLongitude=c.longitude??null;$("locationStatus").textContent=savedLatitude!==null&&savedLongitude!==null?"Đã có vị trí GPS đã lưu.":"Khách hàng chưa có vị trí GPS.";selectPanel("form");$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
 });
 $("search").addEventListener("input",show);
