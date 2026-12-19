@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -6,117 +5,110 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1769aa">
 <title>CUSTOMER GPS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
+*{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:15px;color:#222}
-header{background:#1769aa;color:white;padding:20px;border-radius:12px}
-h1{margin:0}
-.box{background:white;padding:15px;border-radius:12px;margin-top:15px}
-input,textarea{width:100%;box-sizing:border-box;padding:12px;margin:6px 0 12px;border:1px solid #bbb;border-radius:8px;font-size:16px}
-button{background:#1769aa;color:white;border:0;padding:11px 15px;border-radius:8px;margin:4px;font-size:14px}
-.item{border-bottom:1px solid #ddd;padding:12px 0}
+header{background:#1769aa;color:white;padding:22px 20px;border-radius:16px}
+h1{margin:0;font-size:30px} header p{font-size:17px}
+.box{background:white;padding:16px;border-radius:14px;margin-top:15px}
+input,textarea{width:100%;padding:13px;margin:7px 0 12px;border:1px solid #bbb;border-radius:9px;font-size:16px}
+textarea{min-height:90px}
+button{background:#1769aa;color:white;border:0;padding:12px 15px;border-radius:9px;margin:4px;font-size:15px}
+button.secondary{background:#64748b} button.danger{background:#b42318}
+.item{border-bottom:1px solid #ddd;padding:13px 0;overflow-wrap:anywhere}
+.item p{margin:7px 0}
 a{color:#1769aa}
+.small{font-size:13px;color:#555}
+.actions{margin-top:8px}
+#fileInput{display:none}
 </style>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header>
 <h1>CUSTOMER GPS</h1>
 <p>Quản lý khách hàng và định vị</p>
 </header>
-
 <div class="box">
-<h3>Thêm khách hàng</h3>
+<h3 id="formTitle">Thêm khách hàng</h3>
 <form id="form">
 <input id="name" placeholder="Tên khách hàng" required>
-<input id="phone" placeholder="Số điện thoại">
+<input id="phone" placeholder="Số điện thoại" inputmode="tel">
 <input id="address" placeholder="Địa chỉ">
 <textarea id="note" placeholder="Ghi chú"></textarea>
-<button type="submit">Lưu khách hàng</button>
+<button type="submit" id="saveButton">Lưu khách hàng</button>
+<button type="button" class="secondary" id="cancelEdit" hidden>Hủy sửa</button>
 </form>
 </div>
-
 <div class="box">
-<h3>Danh sách khách hàng</h3>
-<input id="search" placeholder="Tìm khách hàng">
+<h3>Danh sách khách hàng (<span id="count">0</span>)</h3>
+<input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ...">
 <div id="list"></div>
 </div>
-
 <div class="box">
-<h3>Sao lưu dữ liệu</h3>
-<button onclick="backup()">Xuất dữ liệu</button>
+<h3>Sao lưu và khôi phục</h3>
+<p class="small">Xuất dữ liệu để lưu dự phòng. Khi đổi iPhone hoặc xóa dữ liệu trình duyệt, dùng tệp sao lưu để nhập lại.</p>
+<button type="button" id="exportButton">Xuất dữ liệu</button>
+<button type="button" class="secondary" id="importButton">Nhập dữ liệu</button>
+<input type="file" id="fileInput" accept=".json,application/json">
 </div>
-
 <script>
-let customers=JSON.parse(localStorage.getItem("customers")||"[]");
+let customers=[];
+try{customers=JSON.parse(localStorage.getItem("customers")||"[]");if(!Array.isArray(customers))customers=[];}catch(e){customers=[];}
+let editingId=null;
 const $=id=>document.getElementById(id);
-
-function save(){
-localStorage.setItem("customers",JSON.stringify(customers));
-show();
-}
-
+function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function save(){localStorage.setItem("customers",JSON.stringify(customers));show();}
+function resetForm(){editingId=null;$("form").reset();$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
 function show(){
-let q=$("search").value.toLowerCase();
-$("list").innerHTML=customers.filter(c=>
-(c.name+c.phone+c.address).toLowerCase().includes(q)
-).map(c=>`
-<div class="item">
-<b>${safe(c.name)}</b>
-<p>${safe(c.phone)}</p>
-<p>${safe(c.address)}</p>
-<p>${safe(c.note)}</p>
-<a target="_blank" href="https://maps.apple.com/?q=${encodeURIComponent(c.address)}">Apple Maps</a> |
-<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}">Google Maps</a>
-<br>
-<button onclick="removeCustomer('${c.id}')">Xóa</button>
-</div>`).join("");
+const q=$("search").value.trim().toLowerCase();
+const filtered=customers.filter(c=>[c.name,c.phone,c.address,c.note].join(" ").toLowerCase().includes(q));
+$("count").textContent=customers.length;
+$("list").innerHTML=filtered.length?filtered.map(c=>{
+const id=safe(c.id);
+const address=String(c.address||"");
+return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+safe(address)+'</p><p>'+safe(c.note)+'</p>'+
+(address?'<a target="_blank" rel="noopener" href="https://maps.apple.com/?q='+encodeURIComponent(address)+'">Apple Maps</a> | <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)+'">Google Maps</a>':'')+
+'<div class="actions"><button type="button" data-edit="'+id+'">Sửa</button><button type="button" class="danger" data-delete="'+id+'">Xóa</button></div></div>';
+}).join(""):'<p>Chưa có khách hàng phù hợp.</p>';
 }
-
-function safe(s){
-return String(s||"").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-}
-
-$("form").onsubmit=e=>{
+$("form").addEventListener("submit",e=>{
 e.preventDefault();
-customers.push({
-id:Date.now().toString(),
-name:$("name").value,
-phone:$("phone").value,
-address:$("address").value,
-note:$("note").value
+const record={name:$("name").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),note:$("note").value.trim()};
+if(!record.name){alert("Vui lòng nhập tên khách hàng.");return;}
+if(editingId){const i=customers.findIndex(c=>String(c.id)===String(editingId));if(i>=0)customers[i]={...customers[i],...record};}
+else customers.push({id:Date.now().toString(),...record});
+resetForm();save();
 });
-$("form").reset();
-save();
-};
-
-function removeCustomer(id){
-if(confirm("Xóa khách hàng này?")){
-customers=customers.filter(c=>c.id!==id);
-save();
-}
-}
-
-$("search").oninput=show;
-
+$("cancelEdit").addEventListener("click",resetForm);
+$("list").addEventListener("click",e=>{
+const edit=e.target.closest("[data-edit]");const del=e.target.closest("[data-delete]");
+if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
+if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
+});
+$("search").addEventListener("input",show);
 function backup(){
-let blob=new Blob([JSON.stringify(customers,null,2)],{type:"application/json"});
-let a=document.createElement("a");
-a.href=URL.createObjectURL(blob);
-a.download="customer-gps-backup.json";
-a.click();
+const blob=new Blob([JSON.stringify(customers,null,2)],{type:"application/json"});
+const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="customer-gps-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-
+$("exportButton").addEventListener("click",backup);
+$("importButton").addEventListener("click",()=>$("fileInput").click());
+$("fileInput").addEventListener("change",async e=>{
+const file=e.target.files[0];if(!file)return;
+try{
+const data=JSON.parse(await file.text());
+if(!Array.isArray(data)||!data.every(c=>c&&typeof c==="object"&&typeof c.name==="string"))throw new Error("invalid");
+if(!confirm("Tệp có "+data.length+" khách hàng. Nhập và thay thế toàn bộ danh sách hiện tại?"))return;
+customers=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||"")}));
+resetForm();save();alert("Đã nhập dữ liệu thành công.");
+}catch(err){alert("Không đọc được tệp sao lưu. Hãy chọn tệp JSON được xuất từ CUSTOMER GPS.");}
+e.target.value="";
+});
 show();
 </script>
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(err => console.log("Offline setup:", err));
-  });
-}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.log("Offline setup:",err)));}
 </script>
 </body>
 </html>
