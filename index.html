@@ -36,6 +36,8 @@ a{color:#1769aa}
 <input id="name" placeholder="Tên khách hàng" required>
 <input id="phone" placeholder="Số điện thoại" inputmode="tel">
 <input id="address" placeholder="Địa chỉ">
+<button type="button" class="secondary" id="locationButton">Lưu vị trí GPS hiện tại</button>
+<p class="small" id="locationStatus">Chưa ghi nhận vị trí GPS.</p>
 <textarea id="note" placeholder="Ghi chú"></textarea>
 <button type="submit" id="saveButton">Lưu khách hàng</button>
 <button type="button" class="secondary" id="cancelEdit" hidden>Hủy sửa</button>
@@ -57,10 +59,12 @@ a{color:#1769aa}
 let customers=[];
 try{customers=JSON.parse(localStorage.getItem("customers")||"[]");if(!Array.isArray(customers))customers=[];}catch(e){customers=[];}
 let editingId=null;
+let savedLatitude=null;
+let savedLongitude=null;
 const $=id=>document.getElementById(id);
 function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function save(){localStorage.setItem("customers",JSON.stringify(customers));show();}
-function resetForm(){editingId=null;$("form").reset();$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
+function resetForm(){editingId=null;savedLatitude=null;savedLongitude=null;$("form").reset();$("locationStatus").textContent="Chưa ghi nhận vị trí GPS.";$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
 function show(){
 const q=$("search").value.trim().toLowerCase();
 const filtered=customers.filter(c=>[c.name,c.phone,c.address,c.note].join(" ").toLowerCase().includes(q));
@@ -68,23 +72,38 @@ $("count").textContent=customers.length;
 $("list").innerHTML=filtered.length?filtered.map(c=>{
 const id=safe(c.id);
 const address=String(c.address||"");
-return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+safe(address)+'</p><p>'+safe(c.note)+'</p>'+
-(address?'<a target="_blank" rel="noopener" href="https://maps.apple.com/?q='+encodeURIComponent(address)+'">Apple Maps</a> | <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)+'">Google Maps</a>':'')+
+const hasGPS=c.latitude!==undefined&&c.longitude!==undefined&&c.latitude!==null&&c.longitude!==null;
+const gps=hasGPS?String(c.latitude)+","+String(c.longitude):"";
+const mapQuery=hasGPS?encodeURIComponent(gps):encodeURIComponent(address);
+return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+safe(address)+'</p>'+(hasGPS?'<p class="small">Vị trí GPS: '+safe(gps)+'</p>':'')+'<p>'+safe(c.note)+'</p>'+
+((hasGPS||address)?'<a target="_blank" rel="noopener" href="https://maps.apple.com/?q='+mapQuery+'">Apple Maps</a> | <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+mapQuery+'">Google Maps</a>':'')+
 '<div class="actions"><button type="button" data-edit="'+id+'">Sửa</button><button type="button" class="danger" data-delete="'+id+'">Xóa</button></div></div>';
 }).join(""):'<p>Chưa có khách hàng phù hợp.</p>';
 }
 $("form").addEventListener("submit",e=>{
 e.preventDefault();
-const record={name:$("name").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),note:$("note").value.trim()};
+const record={name:$("name").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),note:$("note").value.trim(),latitude:savedLatitude,longitude:savedLongitude};
 if(!record.name){alert("Vui lòng nhập tên khách hàng.");return;}
 if(editingId){const i=customers.findIndex(c=>String(c.id)===String(editingId));if(i>=0)customers[i]={...customers[i],...record};}
 else customers.push({id:Date.now().toString(),...record});
 resetForm();save();
 });
 $("cancelEdit").addEventListener("click",resetForm);
+$("locationButton").addEventListener("click",()=>{
+if(!navigator.geolocation){alert("Trình duyệt này không hỗ trợ định vị GPS.");return;}
+$("locationStatus").textContent="Đang lấy vị trí GPS...";
+navigator.geolocation.getCurrentPosition(pos=>{
+savedLatitude=Number(pos.coords.latitude.toFixed(7));
+savedLongitude=Number(pos.coords.longitude.toFixed(7));
+$("locationStatus").textContent="Đã ghi nhận GPS: "+savedLatitude+", "+savedLongitude+". Nhấn Lưu khách hàng để lưu.";
+},err=>{
+$("locationStatus").textContent="Chưa lấy được vị trí GPS.";
+alert("Không lấy được vị trí. Hãy cho phép Safari truy cập vị trí và bật Dịch vụ định vị trên iPhone.");
+},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+});
 $("list").addEventListener("click",e=>{
 const edit=e.target.closest("[data-edit]");const del=e.target.closest("[data-delete]");
-if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
+if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";savedLatitude=c.latitude??null;savedLongitude=c.longitude??null;$("locationStatus").textContent=savedLatitude!==null&&savedLongitude!==null?"Đã có vị trí GPS đã lưu.":"Khách hàng chưa có vị trí GPS.";$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
 });
 $("search").addEventListener("input",show);
@@ -100,7 +119,7 @@ try{
 const data=JSON.parse(await file.text());
 if(!Array.isArray(data)||!data.every(c=>c&&typeof c==="object"&&typeof c.name==="string"))throw new Error("invalid");
 if(!confirm("Tệp có "+data.length+" khách hàng. Nhập và thay thế toàn bộ danh sách hiện tại?"))return;
-customers=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i)),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||"")}));
+customers=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i)),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||""),latitude:c.latitude==null?null:Number(c.latitude),longitude:c.longitude==null?null:Number(c.longitude)}));
 resetForm();save();alert("Đã nhập dữ liệu thành công.");
 }catch(err){alert("Không đọc được tệp sao lưu. Hãy chọn tệp JSON được xuất từ CUSTOMER GPS.");}
 e.target.value="";
