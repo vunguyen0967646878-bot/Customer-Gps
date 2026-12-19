@@ -73,14 +73,12 @@ a{color:#1769aa}
 <p class="small">Xuất dữ liệu để lưu dự phòng. Khi đổi iPhone hoặc xóa dữ liệu trình duyệt, dùng tệp sao lưu để nhập lại.</p>
 <button type="button" id="exportButton">Xuất dữ liệu</button>
 <button type="button" class="secondary" id="importButton">Nhập dữ liệu</button>
-<p class="small" id="backupReminder" role="status"></p>
-<button type="button" class="secondary" id="backupConfirmed">Tôi đã lưu tệp lên iCloud Drive</button>
+<p class="small" id="backupReminder" role="status">Dữ liệu chỉ được giữ tạm trong phiên sử dụng. Hãy mở tệp từ iCloud Drive khi bắt đầu và xuất lại sau khi thay đổi.</p>
 <input type="file" id="fileInput" accept=".json,application/json">
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let customers=[];
-try{customers=JSON.parse(localStorage.getItem("customers")||"[]");if(!Array.isArray(customers))customers=[];}catch(e){customers=[];}
 let editingId=null;
 let savedLatitude=null;
 let savedLongitude=null;
@@ -126,7 +124,7 @@ L.marker([lat,lng],{icon:customerIcon}).bindPopup(popup).addTo(mapLayer);
 if(bounds.length===1)customerMap.setView(bounds[0],15);else customerMap.fitBounds(bounds,{padding:[25,25],maxZoom:15});
 setTimeout(()=>customerMap.invalidateSize(),100);
 }
-function save(){localStorage.setItem("customers",JSON.stringify(customers));show();}
+function save(){show();$("backupReminder").textContent="Bạn vừa thay đổi dữ liệu. Hãy nhấn “Xuất dữ liệu” và lưu tệp customer-gps-backup.json vào iCloud Drive trước khi đóng hoặc tải lại ứng dụng."; }
 function resetForm(){editingId=null;savedLatitude=null;savedLongitude=null;$("form").reset();$("locationStatus").textContent="Chưa ghi nhận vị trí GPS.";$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
 function show(){
 const q=$("search").value.trim().toLowerCase();
@@ -171,38 +169,26 @@ if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)retur
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
 });
 $("search").addEventListener("input",show);
-const BACKUP_INTERVAL_DAYS=7;
-function updateBackupReminder(){
-const raw=localStorage.getItem("customerGpsLastIcloudBackup");
-const last=raw?new Date(raw):null;
-const due=!last||!Number.isFinite(last.getTime())||(Date.now()-last.getTime())>=BACKUP_INTERVAL_DAYS*86400000;
-$("backupReminder").textContent=!last?"Chưa ghi nhận lần sao lưu iCloud nào. Hãy xuất dữ liệu, lưu vào iCloud Drive rồi xác nhận bên dưới.":due?"Đã đến lúc sao lưu lại dữ liệu khách hàng lên iCloud Drive.":"Lần sao lưu iCloud được ghi nhận: "+last.toLocaleString("vi-VN")+". Nhắc lại sau mỗi 7 ngày.";
-$("backupConfirmed").hidden=!due;
-}
 function backup(){
 const blob=new Blob([JSON.stringify(customers,null,2)],{type:"application/json"});
 const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="customer-gps-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-$("backupReminder").textContent="Tệp đã được tạo. Hãy lưu tệp vào iCloud Drive; sau đó nhấn “Tôi đã lưu tệp lên iCloud Drive”.";
+$("backupReminder").textContent="Đã tạo tệp sao lưu. Hãy chọn Lưu vào Tệp > iCloud Drive để cập nhật bản sao lưu của bạn.";
 }
-$("backupConfirmed").addEventListener("click",()=>{
-localStorage.setItem("customerGpsLastIcloudBackup",new Date().toISOString());
-updateBackupReminder();
-alert("Đã ghi nhận ngày sao lưu iCloud. Ứng dụng sẽ nhắc lại sau 7 ngày khi bạn mở ứng dụng.");
-});
 $("exportButton").addEventListener("click",backup);
-updateBackupReminder();
+$("backupReminder").textContent="Chưa tải dữ liệu từ iCloud Drive trong phiên này. Nhấn “Nhập dữ liệu”, chọn customer-gps-backup.json trong iCloud Drive.";
 $("importButton").addEventListener("click",()=>$("fileInput").click());
 $("fileInput").addEventListener("change",async e=>{
 const file=e.target.files[0];if(!file)return;
 try{
 const data=JSON.parse(await file.text());
 if(!Array.isArray(data)||!data.every(c=>c&&typeof c==="object"&&typeof c.name==="string"))throw new Error("invalid");
-if(!confirm("Tệp có "+data.length+" khách hàng. Chọn OK để BỔ SUNG khách hàng chưa có vào danh sách hiện tại. Dữ liệu hiện tại sẽ được giữ nguyên."))return;
+if(!confirm("Tải "+data.length+" khách hàng từ tệp iCloud Drive vào ứng dụng? Dữ liệu hiện có trong phiên này sẽ được gộp, không ghi đè."))return;
 const known=new Set(customers.map(c=>String(c.id)));
 const imported=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i)),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||""),latitude:c.latitude==null?null:Number(c.latitude),longitude:c.longitude==null?null:Number(c.longitude)}));
 const additions=imported.filter(c=>!known.has(c.id));
 customers=customers.concat(additions);
-resetForm();save();alert("Đã bổ sung "+additions.length+" khách hàng mới. Giữ nguyên "+(customers.length-additions.length)+" khách hàng đã có.");
+resetForm();save();$("backupReminder").textContent="Đã tải dữ liệu từ tệp. Sau khi thêm, sửa hoặc xóa khách hàng, hãy xuất và lưu lại tệp vào iCloud Drive.";
+alert("Đã tải "+additions.length+" khách hàng mới. Tổng cộng hiện có "+customers.length+" khách hàng.");
 }catch(err){alert("Không đọc được tệp sao lưu. Hãy chọn tệp JSON được xuất từ CUSTOMER GPS.");}
 e.target.value="";
 });
