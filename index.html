@@ -38,13 +38,8 @@ a{color:#1769aa}
 <p>Quản lý khách hàng và định vị</p>
 </header>
 <div class="section-tabs" role="tablist" aria-label="Chọn chức năng">
-<button type="button" id="showListTab" class="active" role="tab" aria-selected="true">Danh sách khách hàng</button>
-<button type="button" id="showFormTab" role="tab" aria-selected="false">Thêm khách hàng</button>
-</div>
-<div class="box panel" id="listPanel" role="tabpanel">
-<h3>Danh sách khách hàng (<span id="count">0</span>)</h3>
-<input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ...">
-<div id="list"></div>
+<button type="button" id="showFormTab" class="active" role="tab" aria-selected="true">Thêm khách hàng</button>
+<button type="button" id="showListTab" role="tab" aria-selected="false">Danh sách khách hàng</button>
 </div>
 <div class="box panel" id="formPanel" role="tabpanel" hidden>
 <h3 id="formTitle">Thêm khách hàng</h3>
@@ -58,6 +53,11 @@ a{color:#1769aa}
 <button type="submit" id="saveButton">Lưu khách hàng</button>
 <button type="button" class="secondary" id="cancelEdit" hidden>Hủy sửa</button>
 </form>
+</div>
+<div class="box panel" id="listPanel" role="tabpanel">
+<h3>Danh sách khách hàng (<span id="count">0</span>)</h3>
+<input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ...">
+<div id="list"></div>
 </div>
 <div class="box">
 <h3>Bản đồ khách hàng</h3>
