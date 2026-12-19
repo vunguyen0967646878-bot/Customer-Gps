@@ -153,9 +153,12 @@ const file=e.target.files[0];if(!file)return;
 try{
 const data=JSON.parse(await file.text());
 if(!Array.isArray(data)||!data.every(c=>c&&typeof c==="object"&&typeof c.name==="string"))throw new Error("invalid");
-if(!confirm("Tệp có "+data.length+" khách hàng. Nhập và thay thế toàn bộ danh sách hiện tại?"))return;
-customers=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i)),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||""),latitude:c.latitude==null?null:Number(c.latitude),longitude:c.longitude==null?null:Number(c.longitude)}));
-resetForm();save();alert("Đã nhập dữ liệu thành công.");
+if(!confirm("Tệp có "+data.length+" khách hàng. Chọn OK để BỔ SUNG khách hàng chưa có vào danh sách hiện tại. Dữ liệu hiện tại sẽ được giữ nguyên."))return;
+const known=new Set(customers.map(c=>String(c.id)));
+const imported=data.map((c,i)=>({id:String(c.id||("import-"+Date.now()+"-"+i)),name:String(c.name||""),phone:String(c.phone||""),address:String(c.address||""),note:String(c.note||""),latitude:c.latitude==null?null:Number(c.latitude),longitude:c.longitude==null?null:Number(c.longitude)}));
+const additions=imported.filter(c=>!known.has(c.id));
+customers=customers.concat(additions);
+resetForm();save();alert("Đã bổ sung "+additions.length+" khách hàng mới. Giữ nguyên "+(customers.length-additions.length)+" khách hàng đã có.");
 }catch(err){alert("Không đọc được tệp sao lưu. Hãy chọn tệp JSON được xuất từ CUSTOMER GPS.");}
 e.target.value="";
 });
