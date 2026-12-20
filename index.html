@@ -73,13 +73,61 @@ a{color:#1769aa}
 <p class="small">Xuất dữ liệu để lưu dự phòng. Khi đổi iPhone hoặc xóa dữ liệu trình duyệt, dùng tệp sao lưu để nhập lại.</p>
 <button type="button" id="exportButton">Xuất dữ liệu</button>
 <button type="button" class="secondary" id="importButton">Nhập dữ liệu</button>
-<p class="small" id="backupReminder" role="status">Dữ liệu chỉ được giữ tạm trong phiên sử dụng. Hãy mở tệp từ iCloud Drive khi bắt đầu và xuất lại sau khi thay đổi.</p>
+<p class="small" id="backupReminder" role="status">Đang chuẩn bị vùng lưu trữ trên iPhone… Sao lưu iCloud Drive bằng nút “Xuất dữ liệu”.</p>
 <input type="file" id="fileInput" accept=".json,application/json">
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let customers=[];
 let editingId=null;
+let dbPromise=null;
+function openDatabase(){
+ if(!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB không khả dụng"));
+ if(dbPromise)return dbPromise;
+ dbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open("CustomerGPSData",1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("data"))db.createObjectStore("data");};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error("Không mở được vùng lưu trữ"));
+ });
+ return dbPromise;
+}
+async function dbGet(key){
+ const db=await openDatabase();
+ return new Promise((resolve,reject)=>{const tx=db.transaction("data","readonly");const req=tx.objectStore("data").get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+}
+async function dbSet(key,value){
+ const db=await openDatabase();
+ return new Promise((resolve,reject)=>{const tx=db.transaction("data","readwrite");tx.objectStore("data").put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+}
+async function dbDelete(key){
+ const db=await openDatabase();
+ return new Promise((resolve,reject)=>{const tx=db.transaction("data","readwrite");tx.objectStore("data").delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
+}
+async function persistDraft(){
+ try{
+  await dbSet("draft",{name:$("name").value,phone:$("phone").value,address:$("address").value,note:$("note").value,editingId,savedLatitude,savedLongitude});
+  $("backupReminder").textContent="Đã tự động lưu nội dung đang nhập trên iPhone. Hãy xuất tệp để sao lưu lên iCloud Drive.";
+ }catch(err){$("backupReminder").textContent="Không thể tự động lưu trên iPhone. Hãy xuất dữ liệu sao lưu ngay.";console.error(err);}
+}
+async function initializeStorage(){
+ try{
+  const stored=await dbGet("customers");
+  if(Array.isArray(stored))customers=stored;
+  const draft=await dbGet("draft");
+  if(draft&&typeof draft==="object"){
+   $("name").value=draft.name||"";$("phone").value=draft.phone||"";$("address").value=draft.address||"";$("note").value=draft.note||"";
+   editingId=draft.editingId??null;savedLatitude=draft.savedLatitude??null;savedLongitude=draft.savedLongitude??null;
+   if(editingId){$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;}
+   $("locationStatus").textContent=savedLatitude!==null&&savedLongitude!==null?"Đã có vị trí GPS đã lưu.":"Nội dung đang nhập đã được khôi phục.";
+  }
+  $("backupReminder").textContent="Tự động lưu trên iPhone đã sẵn sàng. Để sao lưu iCloud Drive, nhấn “Xuất dữ liệu” rồi lưu tệp vào iCloud Drive.";
+ }catch(err){
+  $("backupReminder").textContent="Không mở được vùng lưu trữ tự động. Hãy xuất dữ liệu sao lưu để tránh mất dữ liệu.";
+  console.error(err);
+ }
+ show();
+}
 let savedLatitude=null;
 let savedLongitude=null;
 const $=id=>document.getElementById(id);
@@ -124,7 +172,17 @@ L.marker([lat,lng],{icon:customerIcon}).bindPopup(popup).addTo(mapLayer);
 if(bounds.length===1)customerMap.setView(bounds[0],15);else customerMap.fitBounds(bounds,{padding:[25,25],maxZoom:15});
 setTimeout(()=>customerMap.invalidateSize(),100);
 }
-function save(){show();$("backupReminder").textContent="Bạn vừa thay đổi dữ liệu. Hãy nhấn “Xuất dữ liệu” và lưu tệp customer-gps-backup.json vào iCloud Drive trước khi đóng hoặc tải lại ứng dụng."; }
+async function save(){
+ try{
+  await dbSet("customers",customers);
+  await dbDelete("draft");
+  $("backupReminder").textContent="Đã tự động lưu "+customers.length+" khách hàng trên iPhone. Để sao lưu iCloud Drive, nhấn “Xuất dữ liệu” và lưu tệp vào iCloud Drive.";
+ }catch(err){
+  $("backupReminder").textContent="LỖI: Không lưu được dữ liệu trên iPhone. Hãy xuất dữ liệu sao lưu ngay.";
+  console.error(err);alert("Không thể lưu dữ liệu trên iPhone. Hãy thử xuất dữ liệu sao lưu.");
+ }
+ show();
+}
 function resetForm(){editingId=null;savedLatitude=null;savedLongitude=null;$("form").reset();$("locationStatus").textContent="Chưa ghi nhận vị trí GPS.";$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
 function show(){
 const q=$("search").value.trim().toLowerCase();
@@ -142,6 +200,7 @@ return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+sa
 }).join(""):'<p>Chưa có khách hàng phù hợp.</p>';
 renderMap();
 }
+$("form").addEventListener("input",()=>{persistDraft();});
 $("form").addEventListener("submit",e=>{
 e.preventDefault();
 const record={name:$("name").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),note:$("note").value.trim(),latitude:savedLatitude,longitude:savedLongitude};
@@ -175,7 +234,7 @@ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u
 $("backupReminder").textContent="Đã tạo tệp sao lưu. Hãy chọn Lưu vào Tệp > iCloud Drive để cập nhật bản sao lưu của bạn.";
 }
 $("exportButton").addEventListener("click",backup);
-$("backupReminder").textContent="Chưa tải dữ liệu từ iCloud Drive trong phiên này. Nhấn “Nhập dữ liệu”, chọn customer-gps-backup.json trong iCloud Drive.";
+$("backupReminder").textContent="Dữ liệu được tự động lưu trên iPhone. Tệp iCloud Drive là bản sao lưu riêng; dùng “Nhập dữ liệu” để khôi phục.";
 $("importButton").addEventListener("click",()=>$("fileInput").click());
 $("fileInput").addEventListener("change",async e=>{
 const file=e.target.files[0];if(!file)return;
@@ -192,7 +251,7 @@ alert("Đã tải "+additions.length+" khách hàng mới. Tổng cộng hiện 
 }catch(err){alert("Không đọc được tệp sao lưu. Hãy chọn tệp JSON được xuất từ CUSTOMER GPS.");}
 e.target.value="";
 });
-show();
+initializeStorage();
 </script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(err=>console.log("Offline setup:",err)));}
