@@ -45,7 +45,8 @@ a{color:#1769aa}
 <h3>Nhận vị trí từ Zalo</h3>
 <p class="small">Trong Zalo, nếu bạn sao chép được liên kết ngắn maps.app.goo.gl thì hãy mở liên kết trong Google Maps, sao chép dòng tọa độ dạng 10.688194, 107.040528 hoặc 10°41'17.5"N 107°02'25.9"E rồi dán vào đây. Liên kết ngắn tự nó chưa chứa tọa độ để website đọc.</p>
 <input id="zaloCustomerName" placeholder="Tên khách hàng" autocomplete="name">
-<textarea id="zaloLocationText" placeholder="Dán tọa độ (10.688194, 107.040528), tọa độ độ-phút-giây hoặc liên kết Maps có tọa độ"></textarea>
+<textarea id="zaloLocationText" placeholder="Dán liên kết Zalo/Google Maps hoặc tọa độ GPS tại đây"></textarea>
+<button type="button" class="secondary" id="openZaloMap">Mở liên kết trong Google Maps</button>
 <button type="button" id="saveZaloLocation">Lưu vị trí vào CUSTOMER GPS</button>
 <p class="small" id="zaloReceiveStatus" role="status">Chưa nhận vị trí.</p>
 </div>
@@ -243,6 +244,15 @@ const share=e.target.closest("[data-share]");const edit=e.target.closest("[data-
 if(share){const c=customers.find(x=>String(x.id)===share.dataset.share);if(c)shareCustomerLocation(c);}
 if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";savedLatitude=c.latitude??null;savedLongitude=c.longitude??null;$("locationStatus").textContent=savedLatitude!==null&&savedLongitude!==null?"Đã có vị trí GPS đã lưu.":"Khách hàng chưa có vị trí GPS.";selectPanel("form");$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
+});
+$("openZaloMap").addEventListener("click",()=>{
+ const raw=$("zaloLocationText").value.trim();
+ if(!raw){alert("Hãy dán liên kết vị trí từ Zalo trước.");$("zaloLocationText").focus();return;}
+ let target=raw;
+ try{const u=new URL(raw);if(!/^https?:$/.test(u.protocol))throw new Error("invalid");}
+ catch(e){alert("Nội dung chưa phải liên kết web hợp lệ. Hãy dán liên kết Google Maps từ Zalo.");return;}
+ window.open(target,"_blank","noopener,noreferrer");
+ $("zaloReceiveStatus").textContent="Đã mở liên kết. Trong Google Maps, sao chép tọa độ (ví dụ 10.688194, 107.040528), quay lại đây dán vào ô rồi nhấn Lưu vị trí.";
 });
 function extractSharedCoordinates(raw){
  const text=String(raw||"").replace(/%2C/gi,",").replace(/%40/gi,"@").replace(/\+/g," ");
