@@ -192,7 +192,7 @@ const gps=hasGPS?String(c.latitude)+","+String(c.longitude):"";
 const mapQuery=hasGPS?encodeURIComponent(gps):encodeURIComponent(address);
 return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+safe(address)+'</p>'+(hasGPS?'<p class="small">Vị trí GPS: '+safe(gps)+'</p>':'')+'<p>'+safe(c.note)+'</p>'+
 ((hasGPS||address)?'<a target="_blank" rel="noopener" href="https://maps.apple.com/?q='+mapQuery+'">Apple Maps</a> | <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+mapQuery+'">Google Maps</a>':'')+
-'<div class="actions"><button type="button" data-edit="'+id+'">Sửa</button><button type="button" class="danger" data-delete="'+id+'">Xóa</button></div></div>';
+'<div class="actions"><button type="button" data-share="'+id+'">Chia sẻ vị trí qua Zalo</button><button type="button" data-edit="'+id+'">Sửa</button><button type="button" class="danger" data-delete="'+id+'">Xóa</button></div></div>';
 }).join(""):'<p>Chưa có khách hàng phù hợp.</p>';
 renderMap();
 }
@@ -218,8 +218,21 @@ $("locationStatus").textContent="Chưa lấy được vị trí GPS.";
 alert("Không lấy được vị trí. Hãy cho phép Safari truy cập vị trí và bật Dịch vụ định vị trên iPhone.");
 },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 });
+async function shareCustomerLocation(c){
+ const hasGPS=c.latitude!==undefined&&c.longitude!==undefined&&c.latitude!==null&&c.longitude!==null&&c.latitude!==""&&c.longitude!=="";
+ const destination=hasGPS?String(c.latitude)+","+String(c.longitude):String(c.address||"");
+ if(!destination){alert("Khách hàng này chưa có tọa độ GPS hoặc địa chỉ để chia sẻ.");return;}
+ const mapUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(destination);
+ const message="Vị trí khách hàng: "+c.name+(c.address?"\\nĐịa chỉ: "+c.address:"")+"\\nXem trên Google Maps: "+mapUrl;
+ try{
+  if(navigator.share){await navigator.share({title:"Vị trí - "+c.name,text:message,url:mapUrl});}
+  else if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(message);alert("Đã sao chép liên kết vị trí. Mở Zalo và dán vào cuộc trò chuyện.");}
+  else{window.prompt("Sao chép nội dung này rồi gửi qua Zalo:",message);}
+ }catch(err){if(err&&err.name!=="AbortError"){alert("Không mở được bảng chia sẻ. Hãy thử lại hoặc sao chép liên kết Google Maps.");}}
+}
 $("list").addEventListener("click",e=>{
-const edit=e.target.closest("[data-edit]");const del=e.target.closest("[data-delete]");
+const share=e.target.closest("[data-share]");const edit=e.target.closest("[data-edit]");const del=e.target.closest("[data-delete]");
+if(share){const c=customers.find(x=>String(x.id)===share.dataset.share);if(c)shareCustomerLocation(c);}
 if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";savedLatitude=c.latitude??null;savedLongitude=c.longitude??null;$("locationStatus").textContent=savedLatitude!==null&&savedLongitude!==null?"Đã có vị trí GPS đã lưu.":"Khách hàng chưa có vị trí GPS.";selectPanel("form");$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
 });
