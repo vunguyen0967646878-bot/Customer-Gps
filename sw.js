@@ -1,4 +1,4 @@
-const CACHE_NAME = "customer-gps-v9";
+const CACHE_NAME = "customer-gps-v10";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
