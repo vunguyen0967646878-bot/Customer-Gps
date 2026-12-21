@@ -41,6 +41,14 @@ a{color:#1769aa}
 <button type="button" id="showFormTab" class="active" role="tab" aria-selected="true">Thêm khách hàng</button>
 <button type="button" id="showListTab" role="tab" aria-selected="false">Danh sách khách hàng</button>
 </div>
+<div class="box" id="receiveZaloBox">
+<h3>Nhận vị trí từ Zalo</h3>
+<p class="small">Trong Zalo, sao chép liên kết vị trí hoặc tọa độ rồi dán vào ô bên dưới. Ứng dụng sẽ lưu thành khách hàng mới.</p>
+<input id="zaloCustomerName" placeholder="Tên khách hàng" autocomplete="name">
+<textarea id="zaloLocationText" placeholder="Dán liên kết Google Maps, tọa độ hoặc địa chỉ được chia sẻ từ Zalo"></textarea>
+<button type="button" id="saveZaloLocation">Lưu vị trí vào CUSTOMER GPS</button>
+<p class="small" id="zaloReceiveStatus" role="status">Chưa nhận vị trí.</p>
+</div>
 <div class="box panel" id="formPanel" role="tabpanel" hidden>
 <h3 id="formTitle">Thêm khách hàng</h3>
 <form id="form">
@@ -235,6 +243,45 @@ const share=e.target.closest("[data-share]");const edit=e.target.closest("[data-
 if(share){const c=customers.find(x=>String(x.id)===share.dataset.share);if(c)shareCustomerLocation(c);}
 if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)return;editingId=c.id;$("name").value=c.name||"";$("phone").value=c.phone||"";$("address").value=c.address||"";$("note").value=c.note||"";savedLatitude=c.latitude??null;savedLongitude=c.longitude??null;$("locationStatus").textContent=savedLatitude!==null&&savedLongitude!==null?"Đã có vị trí GPS đã lưu.":"Khách hàng chưa có vị trí GPS.";selectPanel("form");$("formTitle").textContent="Sửa khách hàng";$("saveButton").textContent="Lưu thay đổi";$("cancelEdit").hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
+});
+function extractSharedCoordinates(raw){
+ const text=String(raw||"").replace(/%2C/gi,",").replace(/%40/gi,"@");
+ const patterns=[
+  /!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/i,
+  /(?:@|[?&](?:q|query|ll|center|destination)=|geo:)(-?\\d{1,2}\\.\\d+)\\s*,\\s*(-?\\d{1,3}\\.\\d+)/i,
+  /(^|[^\\d])(-?\\d{1,2}\\.\\d{4,})\\s*,\\s*(-?\\d{1,3}\\.\\d{4,})(?!\\d)/
+ ];
+ for(let i=0;i<patterns.length;i++){
+  const m=text.match(patterns[i]);
+  if(m){
+   const lat=Number(i===2?m[2]:m[1]),lng=Number(i===2?m[3]:m[2]);
+   if(Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180)return {latitude:Number(lat.toFixed(7)),longitude:Number(lng.toFixed(7))};
+  }
+ }
+ try{
+  const u=new URL(text.trim());
+  for(const key of ["q","query","ll","center","destination"]){
+   const v=u.searchParams.get(key);if(!v)continue;
+   const m=v.match(/(-?\\d{1,2}\\.\\d+)\\s*,\\s*(-?\\d{1,3}\\.\\d+)/);
+   if(m){const lat=Number(m[1]),lng=Number(m[2]);if(Math.abs(lat)<=90&&Math.abs(lng)<=180)return {latitude:Number(lat.toFixed(7)),longitude:Number(lng.toFixed(7))};}
+  }
+ }catch(e){}
+ return null;
+}
+$("saveZaloLocation").addEventListener("click",async()=>{
+ const name=$("zaloCustomerName").value.trim();
+ const raw=$("zaloLocationText").value.trim();
+ if(!name){alert("Vui lòng nhập tên khách hàng.");$("zaloCustomerName").focus();return;}
+ if(!raw){alert("Vui lòng dán liên kết hoặc địa chỉ được chia sẻ từ Zalo.");$("zaloLocationText").focus();return;}
+ const coords=extractSharedCoordinates(raw);
+ let address=raw;
+ try{const u=new URL(raw);if(u.hostname.includes("google.")||u.hostname.includes("maps.app.goo.gl")||u.hostname.includes("goo.gl"))address="Vị trí được chia sẻ từ Zalo";}catch(e){}
+ const record={id:Date.now().toString(),name,phone:"",address,note:"Nhận vị trí chia sẻ từ Zalo",latitude:coords?coords.latitude:null,longitude:coords?coords.longitude:null};
+ customers.push(record);
+ await save();
+ $("zaloCustomerName").value="";$("zaloLocationText").value="";
+ $("zaloReceiveStatus").textContent=coords?"Đã lưu "+name+" với tọa độ GPS: "+coords.latitude+", "+coords.longitude+".":"Đã lưu "+name+" cùng nội dung địa chỉ/liên kết. Liên kết rút gọn có thể cần mở trong Google Maps để lấy tọa độ.";
+ selectPanel("list");
 });
 $("search").addEventListener("input",show);
 function backup(){
