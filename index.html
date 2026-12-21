@@ -247,9 +247,9 @@ if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=cu
 function extractSharedCoordinates(raw){
  const text=String(raw||"").replace(/%2C/gi,",").replace(/%40/gi,"@");
  const patterns=[
-  /!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/i,
-  /(?:@|[?&](?:q|query|ll|center|destination)=|geo:)(-?\\d{1,2}\\.\\d+)\\s*,\\s*(-?\\d{1,3}\\.\\d+)/i,
-  /(^|[^\\d])(-?\\d{1,2}\\.\\d{4,})\\s*,\\s*(-?\\d{1,3}\\.\\d{4,})(?!\\d)/
+  /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/i,
+  /(?:@|[?&](?:q|query|ll|center|destination)=|geo:)(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/i,
+  /(^|[^\d])(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})(?!\d)/
  ];
  for(let i=0;i<patterns.length;i++){
   const m=text.match(patterns[i]);
@@ -262,7 +262,7 @@ function extractSharedCoordinates(raw){
   const u=new URL(text.trim());
   for(const key of ["q","query","ll","center","destination"]){
    const v=u.searchParams.get(key);if(!v)continue;
-   const m=v.match(/(-?\\d{1,2}\\.\\d+)\\s*,\\s*(-?\\d{1,3}\\.\\d+)/);
+   const m=v.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
    if(m){const lat=Number(m[1]),lng=Number(m[2]);if(Math.abs(lat)<=90&&Math.abs(lng)<=180)return {latitude:Number(lat.toFixed(7)),longitude:Number(lng.toFixed(7))};}
   }
  }catch(e){}
