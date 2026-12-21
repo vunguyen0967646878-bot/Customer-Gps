@@ -274,20 +274,43 @@ function extractSharedCoordinates(raw){
 async function resolveZaloCoordinates(raw){
  let coords=extractSharedCoordinates(raw);
  if(coords)return coords;
- if(!/^https?:\/\//i.test(raw))return null;
- const proxy="https://r.jina.ai/http://"+raw.replace(/^https?:\/\//i,"");
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),18000);
- try{
-  const response=await fetch(proxy,{signal:controller.signal,headers:{"Accept":"text/plain"}});
-  if(!response.ok)throw new Error("Không đọc được liên kết chia sẻ");
-  const body=await response.text();
-  coords=extractSharedCoordinates(body);
-  if(coords)return coords;
-  const finalUrl=body.match(/Final URL:\s*(https?:\/\/[^\s]+)/i);
-  if(finalUrl){coords=extractSharedCoordinates(finalUrl[1]);if(coords)return coords;}
-  return null;
- }finally{clearTimeout(timer);}
+ if(!/^https?:\\/\\//i.test(raw))return null;
+ const candidates=[];
+ const addText=value=>{
+  if(!value)return;
+  const normalized=String(value).replace(/\\\\u0026/g,"&").replace(/&amp;/g,"&").replace(/\\\\\\//g,"/");
+  const found=extractSharedCoordinates(normalized);
+  if(found)coords=found;
+  const urls=normalized.match(/https?:\\/\\/[^\\s"'<>]+/gi)||[];
+  urls.forEach(url=>{const foundUrl=extractSharedCoordinates(url);if(foundUrl)coords=foundUrl;});
+ };
+ const encoded=encodeURIComponent(raw);
+ const requests=[
+  {url:"https://api.allorigins.win/get?url="+encoded,mode:"json"},
+  {url:"https://r.jina.ai/http://"+raw.replace(/^https?:\\/\\//i,""),mode:"text"}
+ ];
+ for(const request of requests){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await fetch(request.url,{signal:controller.signal,headers:{"Accept":request.mode==="json"?"application/json":"text/plain"}});
+   if(!response.ok)continue;
+   if(request.mode==="json"){
+    const data=await response.json();
+    addText(data.contents||"");
+    addText(data.status?.url||data.url||"");
+   }else{
+    const body=await response.text();
+    addText(body);
+    const finalUrl=body.match(/(?:Final URL|URL Source):\\s*(https?:\\/\\/[^\\s]+)/i);
+    if(finalUrl)addText(finalUrl[1]);
+   }
+   if(coords)return coords;
+  }catch(error){
+   // Try the next independent redirect resolver.
+  }finally{clearTimeout(timer);}
+ }
+ return coords||null;
 }
 $("saveZaloLocation").addEventListener("click",async()=>{
  const name=$("zaloCustomerName").value.trim();
