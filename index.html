@@ -198,7 +198,7 @@ const hasGPS=c.latitude!==undefined&&c.longitude!==undefined&&c.latitude!==null&
 const gps=hasGPS?String(c.latitude)+","+String(c.longitude):"";
 const mapQuery=hasGPS?encodeURIComponent(gps):encodeURIComponent(address);
 return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+safe(address)+'</p>'+(hasGPS?'<p class="small">Vị trí GPS: '+safe(gps)+'</p>':'')+'<p>'+safe(c.note)+'</p>'+
-((hasGPS||address)?'<a target="_blank" rel="noopener" href="https://maps.apple.com/?q='+mapQuery+'">Apple Maps</a> | <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+mapQuery+'">Google Maps</a>':'')+
+((hasGPS||address)?'<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+mapQuery+'">Google Maps</a>':'')+
 '<div class="actions"><button type="button" data-share="'+id+'">Chia sẻ vị trí qua Zalo</button><button type="button" data-edit="'+id+'">Sửa</button><button type="button" class="danger" data-delete="'+id+'">Xóa</button></div></div>';
 }).join(""):'<p>Chưa có khách hàng phù hợp.</p>';
 renderMap();
