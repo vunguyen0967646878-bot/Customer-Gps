@@ -274,20 +274,20 @@ function extractSharedCoordinates(raw){
 async function resolveZaloCoordinates(raw){
  let coords=extractSharedCoordinates(raw);
  if(coords)return coords;
- if(!/^https?:\\/\\//i.test(raw))return null;
+ if(!/^https?:\/\//i.test(raw))return null;
  const candidates=[];
  const addText=value=>{
   if(!value)return;
-  const normalized=String(value).replace(/\\\\u0026/g,"&").replace(/&amp;/g,"&").replace(/\\\\\\//g,"/");
+  const normalized=String(value).replace(/\\u0026/g,"&").replace(/&amp;/g,"&").replace(/\\\//g,"/");
   const found=extractSharedCoordinates(normalized);
   if(found)coords=found;
-  const urls=normalized.match(/https?:\\/\\/[^\\s"'<>]+/gi)||[];
+  const urls=normalized.match(/https?:\/\/[^\s"'<>]+/gi)||[];
   urls.forEach(url=>{const foundUrl=extractSharedCoordinates(url);if(foundUrl)coords=foundUrl;});
  };
  const encoded=encodeURIComponent(raw);
  const requests=[
   {url:"https://api.allorigins.win/get?url="+encoded,mode:"json"},
-  {url:"https://r.jina.ai/http://"+raw.replace(/^https?:\\/\\//i,""),mode:"text"}
+  {url:"https://r.jina.ai/http://"+raw.replace(/^https?:\/\//i,""),mode:"text"}
  ];
  for(const request of requests){
   const controller=new AbortController();
@@ -302,7 +302,7 @@ async function resolveZaloCoordinates(raw){
    }else{
     const body=await response.text();
     addText(body);
-    const finalUrl=body.match(/(?:Final URL|URL Source):\\s*(https?:\\/\\/[^\\s]+)/i);
+    const finalUrl=body.match(/(?:Final URL|URL Source):\s*(https?:\/\/[^\s]+)/i);
     if(finalUrl)addText(finalUrl[1]);
    }
    if(coords)return coords;
