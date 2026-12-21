@@ -274,8 +274,8 @@ function extractSharedCoordinates(raw){
 async function resolveZaloCoordinates(raw){
  let coords=extractSharedCoordinates(raw);
  if(coords)return coords;
- if(!/^https?:\\/\\//i.test(raw))return null;
- const proxy="https://r.jina.ai/http://"+raw.replace(/^https?:\\/\\//i,"");
+ if(!/^https?:\/\//i.test(raw))return null;
+ const proxy="https://r.jina.ai/http://"+raw.replace(/^https?:\/\//i,"");
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),18000);
  try{
@@ -284,7 +284,7 @@ async function resolveZaloCoordinates(raw){
   const body=await response.text();
   coords=extractSharedCoordinates(body);
   if(coords)return coords;
-  const finalUrl=body.match(/Final URL:\\s*(https?:\\/\\/[^\\s]+)/i);
+  const finalUrl=body.match(/Final URL:\s*(https?:\/\/[^\s]+)/i);
   if(finalUrl){coords=extractSharedCoordinates(finalUrl[1]);if(coords)return coords;}
   return null;
  }finally{clearTimeout(timer);}
