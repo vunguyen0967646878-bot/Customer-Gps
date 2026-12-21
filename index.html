@@ -43,9 +43,9 @@ a{color:#1769aa}
 </div>
 <div class="box" id="receiveZaloBox">
 <h3>Nhận vị trí từ Zalo</h3>
-<p class="small">Trong Zalo, sao chép liên kết vị trí hoặc tọa độ rồi dán vào ô bên dưới. Ứng dụng sẽ lưu thành khách hàng mới.</p>
+<p class="small">Trong Zalo, nếu bạn sao chép được liên kết ngắn maps.app.goo.gl thì hãy mở liên kết trong Google Maps, sao chép dòng tọa độ dạng 10.688194, 107.040528 hoặc 10°41'17.5"N 107°02'25.9"E rồi dán vào đây. Liên kết ngắn tự nó chưa chứa tọa độ để website đọc.</p>
 <input id="zaloCustomerName" placeholder="Tên khách hàng" autocomplete="name">
-<textarea id="zaloLocationText" placeholder="Dán liên kết Google Maps, tọa độ hoặc địa chỉ được chia sẻ từ Zalo"></textarea>
+<textarea id="zaloLocationText" placeholder="Dán tọa độ (10.688194, 107.040528), tọa độ độ-phút-giây hoặc liên kết Maps có tọa độ"></textarea>
 <button type="button" id="saveZaloLocation">Lưu vị trí vào CUSTOMER GPS</button>
 <p class="small" id="zaloReceiveStatus" role="status">Chưa nhận vị trí.</p>
 </div>
@@ -245,7 +245,14 @@ if(edit){const c=customers.find(x=>String(x.id)===edit.dataset.edit);if(!c)retur
 if(del&&confirm("Bạn có chắc muốn xóa khách hàng này?")){customers=customers.filter(x=>String(x.id)!==del.dataset.delete);if(String(editingId)===del.dataset.delete)resetForm();save();}
 });
 function extractSharedCoordinates(raw){
- const text=String(raw||"").replace(/%2C/gi,",").replace(/%40/gi,"@");
+ const text=String(raw||"").replace(/%2C/gi,",").replace(/%40/gi,"@").replace(/\+/g," ");
+ const valid=(lat,lng)=>Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180?{latitude:Number(lat.toFixed(7)),longitude:Number(lng.toFixed(7))}:null;
+ const dms=text.match(/(\d{1,2})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(\d+(?:\.\d+)?)\s*["″”]?\s*([NS])[^\d\w]+(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(\d+(?:\.\d+)?)\s*["″”]?\s*([EW])/i);
+ if(dms){
+  const lat=(Number(dms[1])+Number(dms[2])/60+Number(dms[3])/3600)*(dms[4].toUpperCase()==="S"?-1:1);
+  const lng=(Number(dms[5])+Number(dms[6])/60+Number(dms[7])/3600)*(dms[8].toUpperCase()==="W"?-1:1);
+  const result=valid(lat,lng);if(result)return result;
+ }
  const patterns=[
   /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/i,
   /(?:@|[?&](?:q|query|ll|center|destination)=|geo:)(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/i,
@@ -253,17 +260,14 @@ function extractSharedCoordinates(raw){
  ];
  for(let i=0;i<patterns.length;i++){
   const m=text.match(patterns[i]);
-  if(m){
-   const lat=Number(i===2?m[2]:m[1]),lng=Number(i===2?m[3]:m[2]);
-   if(Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180)return {latitude:Number(lat.toFixed(7)),longitude:Number(lng.toFixed(7))};
-  }
+  if(m){const result=valid(Number(i===2?m[2]:m[1]),Number(i===2?m[3]:m[2]));if(result)return result;}
  }
  try{
   const u=new URL(text.trim());
   for(const key of ["q","query","ll","center","destination"]){
    const v=u.searchParams.get(key);if(!v)continue;
    const m=v.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-   if(m){const lat=Number(m[1]),lng=Number(m[2]);if(Math.abs(lat)<=90&&Math.abs(lng)<=180)return {latitude:Number(lat.toFixed(7)),longitude:Number(lng.toFixed(7))};}
+   if(m){const result=valid(Number(m[1]),Number(m[2]));if(result)return result;}
   }
  }catch(e){}
  return null;
