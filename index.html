@@ -29,7 +29,7 @@ a{color:#1769aa}
 .customer-map-label .pin-dot{flex:0 0 14px;width:14px;height:14px;border:3px solid white;border-radius:50%;background:#1769aa;box-shadow:0 1px 5px #333}
 .customer-map-label .pin-text{background:white;color:#172033;border:1px solid #1769aa;border-radius:6px;padding:4px 7px;font-size:12px;line-height:1.25;font-weight:bold;box-shadow:0 1px 5px #777;max-width:190px;white-space:normal}
 .map-note{font-size:13px;color:#555}
-.section-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.section-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
 .section-tabs button{margin:0;min-height:48px;font-weight:bold;background:#dbeafe;color:#174b78}
 .section-tabs button.active{background:#1769aa;color:white}
 .panel[hidden]{display:none}
@@ -44,17 +44,9 @@ a{color:#1769aa}
 <div class="section-tabs" role="tablist" aria-label="Chọn chức năng">
 <button type="button" id="showFormTab" class="active" role="tab" aria-selected="true">Thêm khách hàng</button>
 <button type="button" id="showListTab" role="tab" aria-selected="false">Danh sách khách hàng</button>
+<button type="button" id="showZaloTab" role="tab" aria-selected="false">Nhận vị trí từ Zalo</button>
 </div>
-<div class="box" id="receiveZaloBox">
-<button type="button" class="zalo-toggle" id="receiveZaloToggle" aria-expanded="false" aria-controls="receiveZaloContent"><span>Nhận vị trí từ Zalo</span><span id="receiveZaloChevron" aria-hidden="true">＋</span></button>
-<div id="receiveZaloContent" hidden>
-<input id="zaloCustomerName" placeholder="Tên khách hàng" autocomplete="name">
-<textarea id="zaloLocationText" placeholder="Dán liên kết vị trí từ Zalo hoặc tọa độ GPS tại đây"></textarea>
-<button type="button" id="saveZaloLocation">Lưu khách hàng và vị trí</button>
-<p class="small" id="zaloReceiveStatus" role="status">Chưa nhận vị trí.</p>
-</div>
-</div>
-<div class="box panel" id="formPanel" role="tabpanel" hidden>
+<div class="box panel" id="formPanel" role="tabpanel">
 <h3 id="formTitle">Thêm khách hàng</h3>
 <form id="form">
 <input id="name" placeholder="Tên khách hàng" required>
@@ -67,10 +59,17 @@ a{color:#1769aa}
 <button type="button" class="secondary" id="cancelEdit" hidden>Hủy sửa</button>
 </form>
 </div>
-<div class="box panel" id="listPanel" role="tabpanel">
+<div class="box panel" id="listPanel" role="tabpanel" hidden>
 <h3>Danh sách khách hàng (<span id="count">0</span>)</h3>
 <input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ...">
 <div id="list"></div>
+</div>
+<div class="box panel" id="receiveZaloPanel" role="tabpanel" hidden>
+<h3>Nhận vị trí từ Zalo</h3>
+<input id="zaloCustomerName" placeholder="Tên khách hàng" autocomplete="name">
+<textarea id="zaloLocationText" placeholder="Dán liên kết vị trí từ Zalo hoặc tọa độ GPS tại đây"></textarea>
+<button type="button" id="saveZaloLocation">Lưu khách hàng và vị trí</button>
+<p class="small" id="zaloReceiveStatus" role="status">Chưa nhận vị trí.</p>
 </div>
 <div class="box">
 <h3>Bản đồ khách hàng</h3>
@@ -141,24 +140,20 @@ let savedLatitude=null;
 let savedLongitude=null;
 const $=id=>document.getElementById(id);
 function selectPanel(panel){
-const isList=panel==="list";
-$("listPanel").hidden=!isList;
-$("formPanel").hidden=isList;
-$("showListTab").classList.toggle("active",isList);
-$("showFormTab").classList.toggle("active",!isList);
-$("showListTab").setAttribute("aria-selected",String(isList));
-$("showFormTab").setAttribute("aria-selected",String(!isList));
-if(isList){show();}else{setTimeout(()=>{if(customerMap)customerMap.invalidateSize();},100);}
+const active=panel==="list"?"list":panel==="zalo"?"zalo":"form";
+$("formPanel").hidden=active!=="form";
+$("listPanel").hidden=active!=="list";
+$("receiveZaloPanel").hidden=active!=="zalo";
+[["form","showFormTab"],["list","showListTab"],["zalo","showZaloTab"]].forEach(([name,id])=>{
+ const selected=active===name;
+ $(id).classList.toggle("active",selected);
+ $(id).setAttribute("aria-selected",String(selected));
+});
+if(active==="list"){show();}else{setTimeout(()=>{if(customerMap)customerMap.invalidateSize();},100);}
 }
 $("showListTab").addEventListener("click",()=>selectPanel("list"));
 $("showFormTab").addEventListener("click",()=>selectPanel("form"));
-$("receiveZaloToggle").addEventListener("click",()=>{
- const content=$("receiveZaloContent");
- const expanded=$("receiveZaloToggle").getAttribute("aria-expanded")==="true";
- $("receiveZaloToggle").setAttribute("aria-expanded",String(!expanded));
- content.hidden=expanded;
- $("receiveZaloChevron").textContent=expanded?"＋":"－";
-});
+$("showZaloTab").addEventListener("click",()=>selectPanel("zalo"));
 function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 let customerMap=null;
 let mapLayer=null;
