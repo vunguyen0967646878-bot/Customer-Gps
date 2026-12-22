@@ -14,6 +14,7 @@ body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:15px;color
 header.brand-header{padding:0;margin:0;border-radius:14px;overflow:hidden;background:#fff;line-height:0}header.brand-header img{display:block;width:100%;height:auto;max-height:230px;object-fit:cover}body{background:#fff}
 .box{background:white;padding:16px;border-radius:14px;margin-top:15px}
 input,textarea{width:100%;padding:13px;margin:7px 0 12px;border:1px solid #bbb;border-radius:9px;font-size:16px}
+.search-wrap{position:relative;width:100%}.search-wrap input{padding-right:48px}.search-wrap .clear-search{position:absolute;right:9px;top:50%;transform:translateY(-65%);width:32px;height:32px;margin:0;padding:0;border:0;border-radius:50%;background:#e5e7eb;color:#555;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center}.search-wrap .clear-search[hidden]{display:none}
 textarea{min-height:90px}
 button{background:#1769aa;color:white;border:0;padding:12px 15px;border-radius:9px;margin:4px;font-size:15px}
 button.secondary{background:#64748b} button.danger{background:#b42318}
@@ -61,7 +62,7 @@ a{color:#1769aa}
 </div>
 <div class="box panel" id="listPanel" role="tabpanel" hidden>
 <h3>Danh sách khách hàng (<span id="count">0</span>)</h3>
-<input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ...">
+<div class="search-wrap"><input id="search" placeholder="Tìm tên, số điện thoại, địa chỉ..." autocomplete="off"><button type="button" id="clearSearch" class="clear-search" aria-label="Xóa nội dung tìm kiếm" title="Xóa tìm kiếm" hidden>×</button></div>
 <div id="list"></div>
 </div>
 <div class="box panel" id="receiveZaloPanel" role="tabpanel" hidden>
@@ -196,6 +197,7 @@ async function save(){
 }
 function resetForm(){editingId=null;savedLatitude=null;savedLongitude=null;$("form").reset();$("locationStatus").textContent="Chưa ghi nhận vị trí GPS.";$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
 function show(){
+$("clearSearch").hidden=!$("search").value.length;
 const q=$("search").value.trim().toLowerCase();
 const filtered=customers.filter(c=>[c.name,c.phone,c.address,c.note].join(" ").toLowerCase().includes(q));
 $("count").textContent=customers.length;
@@ -342,6 +344,7 @@ $("saveZaloLocation").addEventListener("click",async()=>{
  }finally{button.disabled=false;button.textContent="Lưu khách hàng và vị trí";}
 });
 $("search").addEventListener("input",show);
+$("clearSearch").addEventListener("click",()=>{$("search").value="";show();$("search").focus();});
 function backup(){
 const blob=new Blob([JSON.stringify(customers,null,2)],{type:"application/json"});
 const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="customer-gps-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
