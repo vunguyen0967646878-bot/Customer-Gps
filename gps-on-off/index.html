@@ -2,59 +2,22 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1930">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GPS ON/OFF">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>GPS ON/OFF</title>
 <style>
-:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -10%,#24466f 0,#0b1930 48%,#07101f 100%);color:#f8fafc;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
-main{max-width:480px;margin:0 auto}
-header{text-align:center;padding:22px 0 28px}
-.logo{width:76px;height:76px;margin:0 auto 15px;border-radius:24px;background:#17385c;display:grid;place-items:center;border:1px solid #3c6389}
-.logo svg{width:44px;height:44px}
-h1{font-size:29px;letter-spacing:.5px;margin:0 0 8px}
-.sub{color:#b6c8dc;font-size:14px;margin:0}
-.card{background:#14243a;border:1px solid #2b405b;border-radius:22px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0003}
-.status{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px}
-.dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 5px #94a3b81c}
-.action{width:100%;min-height:145px;margin-top:20px;border-radius:18px;color:white;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:750;font-size:19px;background:linear-gradient(145deg,#14845b,#086342)}
-.action svg{width:38px;height:38px}
-.action:active{transform:scale(.98)}
-.help{color:#b8c8da;font-size:14px;line-height:1.6;margin:16px 2px 0}
-.note{font-size:12px;color:#9fb2c9;margin:15px 2px 0;line-height:1.5}
-footer{text-align:center;color:#7890aa;font-size:12px;padding:20px 0}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1930;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center}
+a{color:#9bd0ff;padding:18px}
 </style>
 </head>
 <body>
-<main>
-<header>
-<div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 42s14-13.2 14-24A14 14 0 1 0 10 18c0 10.8 14 24 14 24Z" stroke="#9bd0ff" stroke-width="3"/><circle cx="24" cy="18" r="5" fill="#9bd0ff"/></svg></div>
-<h1>GPS ON/OFF</h1>
-<p class="sub">Một nút mở cài đặt định vị iPhone</p>
-</header>
-<section class="card">
-<div class="status"><span class="dot"></span><span>Điều khiển định vị trong Cài đặt iPhone</span></div>
-<button class="action" id="openLocationSettings" type="button">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-7.2 8-13a8 8 0 1 0-16 0c0 5.8 8 13 8 13Z"/><circle cx="12" cy="9" r="2.5"/><path d="M19 3h3v3"/></svg>
-MỞ DỊCH VỤ ĐỊNH VỊ
-</button>
-<p class="help" id="status">Chạm nút để thử mở thẳng trang Dịch vụ định vị của iPhone. Tại đó, bạn tự bật hoặc tắt công tắc.</p>
-</section>
-<p class="note">Lưu ý: iOS có thể chặn liên kết mở sâu vào Cài đặt từ Safari. Nếu không tự chuyển trang, hãy mở Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị. Ứng dụng web không thể tự gạt công tắc thay bạn.</p>
-<footer>GPS ON/OFF · Ứng dụng web dành cho iPhone</footer>
-</main>
+<a href="App-prefs:root=Privacy">Mở Quyền riêng tư &amp; Bảo mật</a>
 <script>
-document.getElementById('openLocationSettings').addEventListener('click',()=>{
- document.getElementById('status').textContent='Đang yêu cầu iPhone mở Dịch vụ định vị… Nếu không chuyển trang, hãy làm theo đường dẫn bên dưới.';
- window.location.href='App-prefs:root=Privacy&path=LOCATION';
-});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+window.location.replace('App-prefs:root=Privacy');
 </script>
 </body>
 </html>
