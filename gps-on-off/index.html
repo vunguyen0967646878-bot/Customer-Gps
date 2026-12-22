@@ -46,7 +46,7 @@ a{color:#8fc7ff}
 <header>
 <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 42s14-13.2 14-24A14 14 0 1 0 10 18c0 10.8 14 24 14 24Z" stroke="#9bd0ff" stroke-width="3"/><circle cx="24" cy="18" r="5" fill="#9bd0ff"/></svg></div>
 <h1>GPS ON/OFF</h1>
-<p class="sub">Truy cập nhanh hướng dẫn cài đặt định vị iPhone</p>
+<p class="sub">Chạm một lần để kiểm tra và sử dụng định vị</p>
 </header>
 <section class="card">
 <div class="status"><span class="dot"></span><span>Định vị toàn hệ thống do iPhone quản lý</span></div>
@@ -54,10 +54,10 @@ a{color:#8fc7ff}
 <button class="action on" id="turnOn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>BẬT GPS</button>
 <button class="action off" id="turnOff" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 18 18M10 5.2A8 8 0 0 1 20 13c-.8 3.8-8 9-8 9s-7.2-5.2-8-9a8 8 0 0 1 1-5"/></svg>TẮT GPS</button>
 </div>
-<p class="help">Chọn nút để xem đúng các bước bật hoặc tắt Dịch vụ định vị trong Cài đặt.</p>
+<p class="help">BẬT GPS sẽ yêu cầu quyền truy cập vị trí cho ứng dụng này. TẮT GPS hướng dẫn tắt quyền định vị.</p>
 <div class="instruction" id="steps" role="status" aria-live="polite"></div>
 </section>
-<p class="note">Lưu ý: iOS không cho phép website tự bật hoặc tắt Dịch vụ định vị toàn hệ thống. Sau khi mở hướng dẫn, bạn cần tự gạt công tắc trong Cài đặt.</p>
+<p class="note">Giới hạn iPhone: ứng dụng không thể tự gạt công tắc định vị toàn hệ thống hoặc tự thu hồi quyền. Nếu Dịch vụ định vị của iPhone đang tắt, bạn vẫn cần bật trong Cài đặt.</p>
 <footer>GPS ON/OFF · Ứng dụng web dành cho iPhone</footer>
 </main>
 <script>
@@ -68,7 +68,16 @@ function show(mode){
  steps.classList.add('show');
  document.getElementById('closeSteps').addEventListener('click',()=>steps.classList.remove('show'));
 }
-document.getElementById('turnOn').addEventListener('click',()=>show('on'));
+document.getElementById('turnOn').addEventListener('click',()=>{
+ if(!navigator.geolocation){show('on');return;}
+ steps.innerHTML='<h2>Đang yêu cầu định vị…</h2><p>Hãy chọn Cho phép khi iPhone hỏi quyền truy cập vị trí.</p>';
+ steps.classList.add('show');
+ navigator.geolocation.getCurrentPosition(
+  p=>{steps.innerHTML='<h2>Định vị đã được cấp quyền</h2><p>Ứng dụng có thể truy cập vị trí khi được phép.</p><p class="note">Độ chính xác: khoảng '+Math.round(p.coords.accuracy)+' m.</p>';},
+  e=>{steps.innerHTML='<h2>Chưa truy cập được vị trí</h2><p>'+(e.code===1?'Bạn chưa cấp quyền vị trí cho ứng dụng này. Hãy vào Cài đặt iPhone → Safari → Vị trí để cho phép.':e.code===2?'iPhone chưa xác định được vị trí. Kiểm tra Dịch vụ định vị trong Cài đặt.':'Yêu cầu định vị đã hết thời gian. Hãy thử lại.')+'</p>';},
+  {enableHighAccuracy:true,timeout:12000,maximumAge:0}
+ );
+});
 document.getElementById('turnOff').addEventListener('click',()=>show('off'));
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
