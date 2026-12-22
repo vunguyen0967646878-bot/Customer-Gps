@@ -23,14 +23,10 @@ h1{font-size:29px;letter-spacing:.5px;margin:0 0 8px}
 .card{background:#14243a;border:1px solid #2b405b;border-radius:22px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0003}
 .status{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px}
 .dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 5px #94a3b81c}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
-button{font:inherit;border:0;cursor:pointer}
-.action{min-height:118px;border-radius:18px;color:white;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-weight:750;font-size:16px}
-.action svg{width:30px;height:30px}
-.on{background:linear-gradient(145deg,#14845b,#086342)}
-.off{background:linear-gradient(145deg,#c04444,#842525)}
+.action{width:100%;min-height:145px;margin-top:20px;border-radius:18px;color:white;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:750;font-size:19px;background:linear-gradient(145deg,#14845b,#086342)}
+.action svg{width:38px;height:38px}
 .action:active{transform:scale(.98)}
-.help{color:#b8c8da;font-size:13px;line-height:1.55;margin:15px 2px 0}
+.help{color:#b8c8da;font-size:14px;line-height:1.6;margin:16px 2px 0}
 .note{font-size:12px;color:#9fb2c9;margin:15px 2px 0;line-height:1.5}
 footer{text-align:center;color:#7890aa;font-size:12px;padding:20px 0}
 </style>
@@ -40,40 +36,24 @@ footer{text-align:center;color:#7890aa;font-size:12px;padding:20px 0}
 <header>
 <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 42s14-13.2 14-24A14 14 0 1 0 10 18c0 10.8 14 24 14 24Z" stroke="#9bd0ff" stroke-width="3"/><circle cx="24" cy="18" r="5" fill="#9bd0ff"/></svg></div>
 <h1>GPS ON/OFF</h1>
-<p class="sub">Chạm một lần để kiểm tra và sử dụng định vị</p>
+<p class="sub">Một nút mở cài đặt định vị iPhone</p>
 </header>
 <section class="card">
-<div class="status"><span class="dot"></span><span>Định vị toàn hệ thống do iPhone quản lý</span></div>
-<div class="actions">
-<button class="action on" id="turnOn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>BẬT GPS</button>
-<button class="action off" id="turnOff" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 18 18M10 5.2A8 8 0 0 1 20 13c-.8 3.8-8 9-8 9s-7.2-5.2-8-9a8 8 0 0 1 1-5"/></svg>TẮT GPS</button>
-</div>
-<p class="help" id="status">Nhấn BẬT GPS để kiểm tra quyền vị trí. Nếu Safari chưa được cấp quyền, hãy mở Cài đặt iPhone theo hướng dẫn.</p>
+<div class="status"><span class="dot"></span><span>Điều khiển định vị trong Cài đặt iPhone</span></div>
+<button class="action" id="openLocationSettings" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-7.2 8-13a8 8 0 1 0-16 0c0 5.8 8 13 8 13Z"/><circle cx="12" cy="9" r="2.5"/><path d="M19 3h3v3"/></svg>
+MỞ DỊCH VỤ ĐỊNH VỊ
+</button>
+<p class="help" id="status">Chạm nút để thử mở thẳng trang Dịch vụ định vị của iPhone. Tại đó, bạn tự bật hoặc tắt công tắc.</p>
 </section>
-<p class="note">Lưu ý: iOS không cho phép website tự mở thẳng trang Dịch vụ định vị hoặc tự bật/tắt công tắc GPS toàn hệ thống. Khi nhấn nút, ứng dụng sẽ hướng dẫn đúng đường dẫn trong Cài đặt.</p>
+<p class="note">Lưu ý: iOS có thể chặn liên kết mở sâu vào Cài đặt từ Safari. Nếu không tự chuyển trang, hãy mở Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị. Ứng dụng web không thể tự gạt công tắc thay bạn.</p>
 <footer>GPS ON/OFF · Ứng dụng web dành cho iPhone</footer>
 </main>
 <script>
-const statusText=document.getElementById('status');
-function showSettingsGuide(action){
- const task=action==='on'?'bật':'tắt';
- statusText.textContent='Để '+task+' định vị: mở Cài đặt iPhone → Quyền riêng tư & Bảo mật → Dịch vụ định vị.';
- alert('MỞ CÀI ĐẶT IPHONE\n\n1. Thoát ra màn hình chính và mở Cài đặt.\n2. Chọn Quyền riêng tư & Bảo mật.\n3. Chọn Dịch vụ định vị.\n4. Bật hoặc tắt công tắc Dịch vụ định vị theo ý muốn.\n\nSafari không được phép tự mở trực tiếp trang cài đặt này.');
-}
-document.getElementById('turnOn').addEventListener('click',()=>{
- statusText.textContent='Đang kiểm tra quyền truy cập vị trí…';
- if(!navigator.geolocation){showSettingsGuide('on');return;}
- navigator.geolocation.getCurrentPosition(
-  p=>{statusText.textContent='Đã cấp quyền vị trí cho ứng dụng. Độ chính xác khoảng '+Math.round(p.coords.accuracy)+' m.';},
-  err=>{
-   if(err.code===1){showSettingsGuide('on');}
-   else if(err.code===2){statusText.textContent='Không xác định được vị trí. Kiểm tra Dịch vụ định vị trong Cài đặt iPhone.';showSettingsGuide('on');}
-   else{statusText.textContent='Không lấy được vị trí. Hãy kiểm tra kết nối và thử lại.';}
-  },
-  {enableHighAccuracy:true,timeout:15000,maximumAge:0}
- );
+document.getElementById('openLocationSettings').addEventListener('click',()=>{
+ document.getElementById('status').textContent='Đang yêu cầu iPhone mở Dịch vụ định vị… Nếu không chuyển trang, hãy làm theo đường dẫn bên dưới.';
+ window.location.href='App-prefs:root=Privacy&path=LOCATION';
 });
-document.getElementById('turnOff').addEventListener('click',()=>showSettingsGuide('off'));
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </body>
