@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+<title id="title">CUSTOMER GPS</title><desc id="desc">Kết nối khách hàng, định vị dễ dàng</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0d4778"/><stop offset="1" stop-color="#2186c5"/></linearGradient><radialGradient id="glow"><stop stop-color="#7dd3fc" stop-opacity=".35"/><stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="320" rx="26" fill="url(#bg)"/><circle cx="1000" cy="145" r="280" fill="url(#glow)"/>
+<g fill="none" stroke="#b9e5ff" stroke-width="3" opacity=".32"><path d="M720 0v320M850 0v320M980 0v320M1110 0v320M650 70h550M650 160h550M650 250h550"/></g>
+<g transform="translate(900 36)"><path d="M145 20c-59 0-106 47-106 106 0 78 106 158 106 158s106-80 106-158C251 67 204 20 145 20z" fill="#fff"/><circle cx="145" cy="126" r="42" fill="#1769aa"/><circle cx="145" cy="126" r="17" fill="#fff"/><path d="M60 222l-25 25m219-25 25 25" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/></g>
+<g fill="#fff" font-family="Arial,Helvetica,sans-serif"><text x="64" y="135" font-size="66" font-weight="700" letter-spacing="2">CUSTOMER GPS</text><text x="68" y="198" font-size="30" opacity=".94">Kết nối khách hàng, định vị dễ dàng</text><rect x="68" y="232" width="170" height="7" rx="3.5" fill="#7dd3fc"/></g>
+</svg>
