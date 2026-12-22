@@ -1,5 +1,5 @@
-const CACHE_NAME = "customer-gps-v11";
-const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "customer-gps-v12";
+const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./customer-gps-header.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
