@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1930">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GPS ON/OFF">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>GPS ON/OFF</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -10%,#24466f 0,#0b1930 48%,#07101f 100%);color:#f8fafc;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+main{max-width:480px;margin:0 auto}
+header{text-align:center;padding:22px 0 28px}
+.logo{width:76px;height:76px;margin:0 auto 15px;border-radius:24px;background:#17385c;display:grid;place-items:center;border:1px solid #3c6389}
+.logo svg{width:44px;height:44px}
+h1{font-size:29px;letter-spacing:.5px;margin:0 0 8px}
+.sub{color:#b6c8dc;font-size:14px;margin:0}
+.card{background:#14243a;border:1px solid #2b405b;border-radius:22px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0003}
+.status{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 5px #94a3b81c}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+button{font:inherit;border:0;cursor:pointer}
+.action{min-height:118px;border-radius:18px;color:white;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-weight:750;font-size:16px}
+.action svg{width:30px;height:30px}
+.on{background:linear-gradient(145deg,#14845b,#086342)}
+.off{background:linear-gradient(145deg,#c04444,#842525)}
+.action:active{transform:scale(.98)}
+.help{color:#b8c8da;font-size:13px;line-height:1.55;margin:15px 2px 0}
+.instruction{display:none;margin-top:16px;padding:16px;border-radius:16px;background:#0c1a2d;border:1px solid #35506e;line-height:1.6}
+.instruction.show{display:block}
+.instruction h2{font-size:17px;margin:0 0 10px}
+.instruction ol{padding-left:22px;margin:8px 0}
+.instruction li{padding:3px 0}
+.note{font-size:12px;color:#9fb2c9;margin:15px 2px 0;line-height:1.5}
+footer{text-align:center;color:#7890aa;font-size:12px;padding:20px 0}
+a{color:#8fc7ff}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 42s14-13.2 14-24A14 14 0 1 0 10 18c0 10.8 14 24 14 24Z" stroke="#9bd0ff" stroke-width="3"/><circle cx="24" cy="18" r="5" fill="#9bd0ff"/></svg></div>
+<h1>GPS ON/OFF</h1>
+<p class="sub">Truy cập nhanh hướng dẫn cài đặt định vị iPhone</p>
+</header>
+<section class="card">
+<div class="status"><span class="dot"></span><span>Định vị toàn hệ thống do iPhone quản lý</span></div>
+<div class="actions">
+<button class="action on" id="turnOn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>BẬT GPS</button>
+<button class="action off" id="turnOff" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 18 18M10 5.2A8 8 0 0 1 20 13c-.8 3.8-8 9-8 9s-7.2-5.2-8-9a8 8 0 0 1 1-5"/></svg>TẮT GPS</button>
+</div>
+<p class="help">Chọn nút để xem đúng các bước bật hoặc tắt Dịch vụ định vị trong Cài đặt.</p>
+<div class="instruction" id="steps" role="status" aria-live="polite"></div>
+</section>
+<p class="note">Lưu ý: iOS không cho phép website tự bật hoặc tắt Dịch vụ định vị toàn hệ thống. Sau khi mở hướng dẫn, bạn cần tự gạt công tắc trong Cài đặt.</p>
+<footer>GPS ON/OFF · Ứng dụng web dành cho iPhone</footer>
+</main>
+<script>
+const steps=document.getElementById('steps');
+function show(mode){
+ const turnOn=mode==='on';
+ steps.innerHTML='<h2>'+(turnOn?'Cách BẬT định vị':'Cách TẮT định vị')+'</h2><ol><li>Mở ứng dụng <b>Cài đặt (Settings)</b> trên iPhone.</li><li>Chọn <b>Quyền riêng tư &amp; Bảo mật (Privacy &amp; Security)</b>.</li><li>Chọn <b>Dịch vụ định vị (Location Services)</b>.</li><li>'+(turnOn?'Gạt công tắc Dịch vụ định vị sang màu xanh để BẬT.':'Gạt công tắc Dịch vụ định vị sang màu xám để TẮT.')+'</li></ol><button id="closeSteps" type="button" style="background:#284563;color:white;padding:10px 15px;border-radius:10px">Đóng hướng dẫn</button>';
+ steps.classList.add('show');
+ document.getElementById('closeSteps').addEventListener('click',()=>steps.classList.remove('show'));
+}
+document.getElementById('turnOn').addEventListener('click',()=>show('on'));
+document.getElementById('turnOff').addEventListener('click',()=>show('off'));
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
