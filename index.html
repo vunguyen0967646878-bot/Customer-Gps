@@ -33,6 +33,10 @@ a{color:#1769aa}
 .section-tabs button{margin:0;min-height:48px;font-weight:bold;background:#dbeafe;color:#174b78}
 .section-tabs button.active{background:#1769aa;color:white}
 .panel[hidden]{display:none}
+.zalo-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:2px 0;background:transparent;color:#222;text-align:left;font-size:18px;font-weight:bold}
+.zalo-toggle span:last-child{font-size:22px;color:#1769aa;line-height:1}
+#receiveZaloContent{padding-top:12px}
+#receiveZaloContent[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -42,11 +46,13 @@ a{color:#1769aa}
 <button type="button" id="showListTab" role="tab" aria-selected="false">Danh sách khách hàng</button>
 </div>
 <div class="box" id="receiveZaloBox">
-<h3>Nhận vị trí từ Zalo</h3>
+<button type="button" class="zalo-toggle" id="receiveZaloToggle" aria-expanded="false" aria-controls="receiveZaloContent"><span>Nhận vị trí từ Zalo</span><span id="receiveZaloChevron" aria-hidden="true">＋</span></button>
+<div id="receiveZaloContent" hidden>
 <input id="zaloCustomerName" placeholder="Tên khách hàng" autocomplete="name">
 <textarea id="zaloLocationText" placeholder="Dán liên kết vị trí từ Zalo hoặc tọa độ GPS tại đây"></textarea>
 <button type="button" id="saveZaloLocation">Lưu khách hàng và vị trí</button>
 <p class="small" id="zaloReceiveStatus" role="status">Chưa nhận vị trí.</p>
+</div>
 </div>
 <div class="box panel" id="formPanel" role="tabpanel" hidden>
 <h3 id="formTitle">Thêm khách hàng</h3>
@@ -146,6 +152,13 @@ if(isList){show();}else{setTimeout(()=>{if(customerMap)customerMap.invalidateSiz
 }
 $("showListTab").addEventListener("click",()=>selectPanel("list"));
 $("showFormTab").addEventListener("click",()=>selectPanel("form"));
+$("receiveZaloToggle").addEventListener("click",()=>{
+ const content=$("receiveZaloContent");
+ const expanded=$("receiveZaloToggle").getAttribute("aria-expanded")==="true";
+ $("receiveZaloToggle").setAttribute("aria-expanded",String(!expanded));
+ content.hidden=expanded;
+ $("receiveZaloChevron").textContent=expanded?"＋":"－";
+});
 function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 let customerMap=null;
 let mapLayer=null;
