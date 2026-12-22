@@ -49,24 +49,25 @@ a{color:#8fc7ff}
 <button class="action on" id="turnOn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>BẬT GPS</button>
 <button class="action off" id="turnOff" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 18 18M10 5.2A8 8 0 0 1 20 13c-.8 3.8-8 9-8 9s-7.2-5.2-8-9a8 8 0 0 1 1-5"/></svg>TẮT GPS</button>
 </div>
-<p class="help" id="status">Chạm BẬT hoặc TẮT để mở phần cài đặt định vị trên iPhone.</p>
+<p class="help" id="status">Chọn BẬT để cấp quyền vị trí cho ứng dụng.</p>
 </section>
 <p class="note">Giới hạn iPhone: ứng dụng không thể tự gạt công tắc định vị toàn hệ thống hoặc tự thu hồi quyền. Nếu Dịch vụ định vị của iPhone đang tắt, bạn vẫn cần bật trong Cài đặt.</p>
 <footer>GPS ON/OFF · Ứng dụng web dành cho iPhone</footer>
 </main>
 <script>
 const statusText=document.getElementById('status');
-function openLocationSettings(action){
- statusText.textContent='Đang mở Cài đặt định vị…';
- // iOS does not provide a public web link directly to the system-wide Location Services switch.
- // Try the iOS Settings deep link; availability depends on iOS/Safari.
- window.location.href='App-prefs:root=Privacy&path=LOCATION';
- setTimeout(()=>{
-  statusText.textContent='Nếu Cài đặt chưa mở, iPhone không hỗ trợ chuyển thẳng từ ứng dụng web đến mục Dịch vụ định vị. Hãy mở Cài đặt iPhone → Quyền riêng tư & Bảo mật → Dịch vụ định vị.';
- },1200);
-}
-document.getElementById('turnOn').addEventListener('click',()=>openLocationSettings('on'));
-document.getElementById('turnOff').addEventListener('click',()=>openLocationSettings('off'));
+document.getElementById('turnOn').addEventListener('click',()=>{
+ statusText.textContent='Đang yêu cầu quyền truy cập vị trí…';
+ if(!navigator.geolocation){statusText.textContent='Safari không hỗ trợ truy cập vị trí.';return;}
+ navigator.geolocation.getCurrentPosition(
+  p=>{statusText.textContent='Đã cho phép ứng dụng truy cập vị trí. Độ chính xác khoảng '+Math.round(p.coords.accuracy)+' m.';},
+  err=>{statusText.textContent=err.code===1?'Quyền vị trí đang bị từ chối. Hãy cấp quyền vị trí cho Safari trong Cài đặt iPhone.':err.code===2?'Không xác định được vị trí. Kiểm tra Dịch vụ định vị của iPhone.':'Không lấy được vị trí, vui lòng thử lại.';},
+  {enableHighAccuracy:true,timeout:15000,maximumAge:0}
+ );
+});
+document.getElementById('turnOff').addEventListener('click',()=>{
+ statusText.textContent='Ứng dụng web không được phép tắt công tắc định vị của iPhone. Không thể mở trực tiếp mục này từ Safari.';
+});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </body>
