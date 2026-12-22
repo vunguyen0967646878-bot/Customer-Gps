@@ -31,11 +31,6 @@ button{font:inherit;border:0;cursor:pointer}
 .off{background:linear-gradient(145deg,#c04444,#842525)}
 .action:active{transform:scale(.98)}
 .help{color:#b8c8da;font-size:13px;line-height:1.55;margin:15px 2px 0}
-.instruction{display:none;margin-top:16px;padding:16px;border-radius:16px;background:#0c1a2d;border:1px solid #35506e;line-height:1.6}
-.instruction.show{display:block}
-.instruction h2{font-size:17px;margin:0 0 10px}
-.instruction ol{padding-left:22px;margin:8px 0}
-.instruction li{padding:3px 0}
 .note{font-size:12px;color:#9fb2c9;margin:15px 2px 0;line-height:1.5}
 footer{text-align:center;color:#7890aa;font-size:12px;padding:20px 0}
 a{color:#8fc7ff}
@@ -54,31 +49,24 @@ a{color:#8fc7ff}
 <button class="action on" id="turnOn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>BẬT GPS</button>
 <button class="action off" id="turnOff" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 18 18M10 5.2A8 8 0 0 1 20 13c-.8 3.8-8 9-8 9s-7.2-5.2-8-9a8 8 0 0 1 1-5"/></svg>TẮT GPS</button>
 </div>
-<p class="help">BẬT GPS sẽ yêu cầu quyền truy cập vị trí cho ứng dụng này. TẮT GPS hướng dẫn tắt quyền định vị.</p>
-<div class="instruction" id="steps" role="status" aria-live="polite"></div>
+<p class="help" id="status">Chạm BẬT hoặc TẮT để mở phần cài đặt định vị trên iPhone.</p>
 </section>
 <p class="note">Giới hạn iPhone: ứng dụng không thể tự gạt công tắc định vị toàn hệ thống hoặc tự thu hồi quyền. Nếu Dịch vụ định vị của iPhone đang tắt, bạn vẫn cần bật trong Cài đặt.</p>
 <footer>GPS ON/OFF · Ứng dụng web dành cho iPhone</footer>
 </main>
 <script>
-const steps=document.getElementById('steps');
-function show(mode){
- const turnOn=mode==='on';
- steps.innerHTML='<h2>'+(turnOn?'Cách BẬT định vị':'Cách TẮT định vị')+'</h2><ol><li>Mở ứng dụng <b>Cài đặt (Settings)</b> trên iPhone.</li><li>Chọn <b>Quyền riêng tư &amp; Bảo mật (Privacy &amp; Security)</b>.</li><li>Chọn <b>Dịch vụ định vị (Location Services)</b>.</li><li>'+(turnOn?'Gạt công tắc Dịch vụ định vị sang màu xanh để BẬT.':'Gạt công tắc Dịch vụ định vị sang màu xám để TẮT.')+'</li></ol><button id="closeSteps" type="button" style="background:#284563;color:white;padding:10px 15px;border-radius:10px">Đóng hướng dẫn</button>';
- steps.classList.add('show');
- document.getElementById('closeSteps').addEventListener('click',()=>steps.classList.remove('show'));
+const statusText=document.getElementById('status');
+function openLocationSettings(action){
+ statusText.textContent='Đang mở Cài đặt định vị…';
+ // iOS does not provide a public web link directly to the system-wide Location Services switch.
+ // Try the iOS Settings deep link; availability depends on iOS/Safari.
+ window.location.href='App-prefs:root=Privacy&path=LOCATION';
+ setTimeout(()=>{
+  statusText.textContent='Nếu Cài đặt chưa mở, iPhone không hỗ trợ chuyển thẳng từ ứng dụng web đến mục Dịch vụ định vị. Hãy mở Cài đặt iPhone → Quyền riêng tư & Bảo mật → Dịch vụ định vị.';
+ },1200);
 }
-document.getElementById('turnOn').addEventListener('click',()=>{
- if(!navigator.geolocation){show('on');return;}
- steps.innerHTML='<h2>Đang yêu cầu định vị…</h2><p>Hãy chọn Cho phép khi iPhone hỏi quyền truy cập vị trí.</p>';
- steps.classList.add('show');
- navigator.geolocation.getCurrentPosition(
-  p=>{steps.innerHTML='<h2>Định vị đã được cấp quyền</h2><p>Ứng dụng có thể truy cập vị trí khi được phép.</p><p class="note">Độ chính xác: khoảng '+Math.round(p.coords.accuracy)+' m.</p>';},
-  e=>{steps.innerHTML='<h2>Chưa truy cập được vị trí</h2><p>'+(e.code===1?'Bạn chưa cấp quyền vị trí cho ứng dụng này. Hãy vào Cài đặt iPhone → Safari → Vị trí để cho phép.':e.code===2?'iPhone chưa xác định được vị trí. Kiểm tra Dịch vụ định vị trong Cài đặt.':'Yêu cầu định vị đã hết thời gian. Hãy thử lại.')+'</p>';},
-  {enableHighAccuracy:true,timeout:12000,maximumAge:0}
- );
-});
-document.getElementById('turnOff').addEventListener('click',()=>show('off'));
+document.getElementById('turnOn').addEventListener('click',()=>openLocationSettings('on'));
+document.getElementById('turnOff').addEventListener('click',()=>openLocationSettings('off'));
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </body>
