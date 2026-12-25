@@ -38,9 +38,12 @@ a{color:#1769aa}
 .zalo-toggle span:last-child{font-size:22px;color:#1769aa;line-height:1}
 #receiveZaloContent{padding-top:12px}
 #receiveZaloContent[hidden]{display:none}
+#saveToast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translate(-50%,-15px);z-index:9999;width:max-content;max-width:calc(100% - 32px);padding:14px 18px;border-radius:12px;background:#16803c;color:#fff;font-size:16px;font-weight:bold;box-shadow:0 5px 20px #0003;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;pointer-events:none}
+#saveToast.visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
+<div id="saveToast" role="status" aria-live="polite">✓ Lưu khách hàng thành công!</div>
 <header class="brand-header"><img src="./customer-gps-header.svg" alt="CUSTOMER GPS - Kết nối khách hàng, định vị dễ dàng"></header>
 <div class="section-tabs" role="tablist" aria-label="Chọn chức năng">
 <button type="button" id="showFormTab" class="active" role="tab" aria-selected="true">Thêm khách hàng</button>
@@ -184,6 +187,11 @@ L.marker([lat,lng],{icon:customerIcon}).bindPopup(popup).addTo(mapLayer);
 if(bounds.length===1)customerMap.setView(bounds[0],15);else customerMap.fitBounds(bounds,{padding:[25,25],maxZoom:15});
 setTimeout(()=>customerMap.invalidateSize(),100);
 }
+let saveToastTimer=null;
+function showSaveToast(message="✓ Lưu khách hàng thành công!"){
+ const toast=$("saveToast");toast.textContent=message;toast.classList.add("visible");
+ clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>toast.classList.remove("visible"),2800);
+}
 async function save(){
  try{
   await dbSet("customers",customers);
@@ -192,8 +200,9 @@ async function save(){
  }catch(err){
   $("backupReminder").textContent="LỖI: Không lưu được dữ liệu trên iPhone. Hãy xuất dữ liệu sao lưu ngay.";
   console.error(err);alert("Không thể lưu dữ liệu trên iPhone. Hãy thử xuất dữ liệu sao lưu.");
+  show();return false;
  }
- show();
+ show();return true;
 }
 function resetForm(){editingId=null;savedLatitude=null;savedLongitude=null;$("form").reset();$("locationStatus").textContent="Chưa ghi nhận vị trí GPS.";$("formTitle").textContent="Thêm khách hàng";$("saveButton").textContent="Lưu khách hàng";$("cancelEdit").hidden=true;}
 function show(){
@@ -214,13 +223,14 @@ return '<div class="item"><b>'+safe(c.name)+'</b><p>'+safe(c.phone)+'</p><p>'+sa
 renderMap();
 }
 $("form").addEventListener("input",()=>{persistDraft();});
-$("form").addEventListener("submit",e=>{
+$("form").addEventListener("submit",async e=>{
 e.preventDefault();
 const record={name:$("name").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),note:$("note").value.trim(),latitude:savedLatitude,longitude:savedLongitude};
 if(!record.name){alert("Vui lòng nhập tên khách hàng.");return;}
 if(editingId){const i=customers.findIndex(c=>String(c.id)===String(editingId));if(i>=0)customers[i]={...customers[i],...record};}
 else customers.push({id:Date.now().toString(),...record});
-resetForm();save();
+resetForm();
+if(await save())showSaveToast();
 });
 $("cancelEdit").addEventListener("click",resetForm);
 $("locationButton").addEventListener("click",()=>{
@@ -335,7 +345,9 @@ $("saveZaloLocation").addEventListener("click",async()=>{
   if(!coords){$("zaloReceiveStatus").textContent="Chưa đọc được tọa độ từ liên kết này. Chưa lưu khách hàng để tránh sai vị trí.";return;}
   const record={id:Date.now().toString(),name,phone:"",address:"Vị trí chia sẻ từ Zalo",note:"Nhận vị trí chia sẻ từ Zalo",latitude:coords.latitude,longitude:coords.longitude};
   customers.push(record);
-  await save();
+  const saved=await save();
+  if(!saved)return;
+  showSaveToast("✓ Đã lưu khách hàng và vị trí GPS!");
   $("zaloCustomerName").value="";$("zaloLocationText").value="";
   $("zaloReceiveStatus").textContent="Đã lưu "+name+" và tọa độ GPS "+coords.latitude+", "+coords.longitude+".";
   selectPanel("list");
