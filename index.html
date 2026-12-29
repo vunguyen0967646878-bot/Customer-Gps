@@ -348,7 +348,7 @@ $("saveZaloLocation").addEventListener("click",async()=>{
   customers.push(record);
   const saved=await save();
   if(!saved)return;
-  showSaveToast("✓ Đã lưu khách hàng và vị trí GPS!");
+  showSaveToast();
   $("zaloCustomerName").value="";$("zaloLocationText").value="";
   $("zaloReceiveStatus").textContent="Đã lưu "+name+" và tọa độ GPS "+coords.latitude+", "+coords.longitude+".";
   selectPanel("list");
